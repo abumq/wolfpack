@@ -1,0 +1,934 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/blueprint/model.schema.json",
+  "title": "blueprint model",
+  "description": "A system model rendered by the blueprint unfold skill. See references/model-format.md.",
+  "type": "object",
+  "required": [
+    "title",
+    "nodes"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tag": {
+      "type": "string"
+    },
+    "subtitle": {
+      "type": "string"
+    },
+    "generated": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "basis": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "repo": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "fileUrl": {
+          "type": "string"
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "cellW": {
+          "type": "number",
+          "minimum": 120
+        },
+        "cellH": {
+          "type": "number",
+          "minimum": 60
+        },
+        "gapX": {
+          "type": "number",
+          "minimum": 40
+        },
+        "gapY": {
+          "type": "number",
+          "minimum": 40
+        },
+        "pad": {
+          "type": "number",
+          "minimum": 40
+        }
+      }
+    },
+    "states": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string"
+          },
+          "color": {
+            "$ref": "#/$defs/color"
+          },
+          "dashed": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "col",
+          "row"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "col": {
+            "$ref": "#/$defs/cell"
+          },
+          "row": {
+            "$ref": "#/$defs/cell"
+          },
+          "colSpan": {
+            "$ref": "#/$defs/span"
+          },
+          "rowSpan": {
+            "$ref": "#/$defs/span"
+          },
+          "style": {
+            "enum": [
+              "solid",
+              "dashed"
+            ]
+          }
+        }
+      }
+    },
+    "overview": {
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "text": {
+              "$ref": "#/$defs/text"
+            },
+            "tab": {
+              "type": "string"
+            },
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "files": {
+              "$ref": "#/$defs/detail/properties/files"
+            }
+          }
+        }
+      ]
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/flow"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "type": "string"
+          },
+          "ref": {
+            "description": "The design document's id for this decision, for example D17; or a list whose first item is its own id and the rest are ids folded into it.",
+            "oneOf": [
+              { "type": "string" },
+              { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            ]
+          },
+          "why": {
+            "$ref": "#/$defs/text"
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cost": {
+            "$ref": "#/$defs/text"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "string"
+          },
+          "inferred": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "type": "string"
+          },
+          "effect": {
+            "$ref": "#/$defs/text"
+          },
+          "recovery": {
+            "$ref": "#/$defs/text"
+          },
+          "detect": {
+            "$ref": "#/$defs/text"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "string"
+          },
+          "inferred": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "lifecycles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "states"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          },
+          "column": {
+            "type": "string"
+          },
+          "text": {
+            "$ref": "#/$defs/text"
+          },
+          "states": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "tone": {
+                  "enum": [
+                    "info",
+                    "warn",
+                    "ok",
+                    "muted"
+                  ]
+                }
+              }
+            }
+          },
+          "transitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "from",
+                "to"
+              ],
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "by": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "q",
+          "a"
+        ],
+        "properties": {
+          "q": {
+            "type": "string"
+          },
+          "a": {
+            "$ref": "#/$defs/text"
+          },
+          "show": {
+            "type": "string",
+            "description": "A flow id, flow/step (1-based), or node:, table:, edge:, decision: or failure: followed by an id."
+          }
+        }
+      }
+    },
+    "access": {
+      "type": "object",
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "tab": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "cells"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "cells": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "note": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "numbers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "term",
+          "meaning"
+        ],
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "meaning": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "caveats": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "covers": {
+      "description": "Items the source design document names (components, tables, settings, flows, dependencies, numbers, decision ids). The checker warns about each one the model does not mention.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "badgesLabel": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "cell": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "span": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "color": {
+      "enum": [
+        "red",
+        "orange",
+        "amber",
+        "green",
+        "teal",
+        "blue",
+        "purple",
+        "pink",
+        "gray"
+      ]
+    },
+    "text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "side": {
+      "enum": [
+        "left",
+        "right",
+        "top",
+        "bottom",
+        "l",
+        "r",
+        "t",
+        "b"
+      ]
+    },
+    "detail": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "$ref": "#/$defs/text"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "callout": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "tone": {
+                  "enum": [
+                    "info",
+                    "warn",
+                    "ok",
+                    "unverified"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "table": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "inferred": {
+          "type": "boolean"
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "col",
+        "row"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "actor",
+            "ui",
+            "device",
+            "service",
+            "api",
+            "worker",
+            "job",
+            "function",
+            "queue",
+            "store",
+            "cache",
+            "bucket",
+            "search",
+            "external"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "meta": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "eyebrow": {
+          "type": "string"
+        },
+        "col": {
+          "$ref": "#/$defs/cell"
+        },
+        "row": {
+          "$ref": "#/$defs/cell"
+        },
+        "colSpan": {
+          "$ref": "#/$defs/span"
+        },
+        "rowSpan": {
+          "$ref": "#/$defs/span"
+        },
+        "external": {
+          "type": "boolean"
+        },
+        "inferred": {
+          "type": "boolean"
+        },
+        "badges": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "label"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/table"
+          }
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": [
+        "id",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "bidirectional": {
+          "type": "boolean"
+        },
+        "inferred": {
+          "type": "boolean"
+        },
+        "fromSide": {
+          "$ref": "#/$defs/side"
+        },
+        "toSide": {
+          "$ref": "#/$defs/side"
+        },
+        "labelAt": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "labelDx": {
+          "type": "number"
+        },
+        "labelDy": {
+          "type": "number"
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
+        }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "required": [
+        "id",
+        "steps"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "$ref": "#/$defs/text"
+              },
+              "edges": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "tables": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "callout": {
+                "$ref": "#/$defs/detail/properties/callout"
+              },
+              "files": {
+                "$ref": "#/$defs/detail/properties/files"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

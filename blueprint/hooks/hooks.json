@@ -1,0 +1,16 @@
+{
+  "description": "Sets the session title to \"Blueprint: <summary of the request>\" when a prompt runs /blueprint:unfold, \"Blueprint preview: <summary> vs <change>\" for /blueprint:preview, or \"Blueprint reconstruct: <summary>\" for /blueprint:reconstruct.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-title.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

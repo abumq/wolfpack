@@ -1,0 +1,39 @@
+# Contributing
+
+Thanks for helping. Issues and pull requests are welcome.
+
+## Setup
+
+You need Node 18 or later. There are no dependencies to install.
+
+```bash
+npm test          # run the tests
+npm run example:unfold    # rebuild examples/photo-sharing-unfold/index.html
+npm run example:preview   # rebuild examples/photo-sharing-preview/index.html
+npm run example:reconstruct   # rebuild examples/photo-sharing-reconstruct/index.html
+```
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `skills/unfold/SKILL.md` | The instructions the agent follows. |
+| `skills/unfold/references/` | The model format and the discovery guide, read on demand. |
+| `skills/unfold/assets/layout.js` | Grid layout and edge routing, shared by the page and the validator. |
+| `skills/unfold/assets/template.html` | The page: styles, rendering, controls and animation. |
+| `hooks/` | `hooks.json` and the hook that sets the session title (`session-title.mjs`, with the logic in `title.mjs`). |
+| `skills/unfold/scripts/` | `outdir.mjs`, `build.mjs`, `validate.mjs` and the checks in `lib/check.mjs`. |
+| `skills/preview/` | The comparison skill: `SKILL.md`, its references, the overlay in `assets/`, and `resolve.mjs`, `worktree.mjs`, `outdir.mjs`, `build.mjs` with the comparison in `lib/diff.mjs` and the marked view in `lib/mark.mjs`. It uses unfold's renderer and checker unchanged. |
+| `skills/reconstruct/` | The reverse-engineering skill: `SKILL.md`, its references (design format, extraction, fidelity check), the page template in `assets/`, and `scope.mjs`, `outdir.mjs`, `build.mjs`, `validate.mjs` with the sizing in `lib/scope.mjs`, the checks in `lib/check.mjs` and a small Markdown renderer in `lib/markdown.mjs`. |
+| `examples/` | Made-up models and designs. Keep them free of real company or product names. |
+| `tests/` | `node:test` tests. |
+
+## Guidelines
+
+- Keep the page self-contained: no network requests, CDNs or web fonts. It must work offline and inside sandboxed artifact viewers.
+- Keep the scripts dependency-free.
+- A model change in the format needs a matching change in `references/model-format.md`, `assets/model.schema.json` and the validator.
+- Add a test for a new validator check or a layout fix.
+- A new explanation section in the model needs a place in the page, an example in `examples/photo-sharing-unfold`, and a hint in the validator when it is missing.
+- `preview` injects an overlay into unfold's page and relies on `#model-data`, `#subtitle`, `#flowTabs` and the `data-id`, `data-table`, `data-edge` and `data-node` attributes. A test fails when the template loses one of them; update the overlay with the template.
+- Rebuild the example and look at it in a browser, in both themes and in the map and sequence views, before you open a pull request that changes the renderer.

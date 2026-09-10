@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+// Usage: node build.mjs <dir> [--out <page.html>] [--strict]
+//
+// <dir> holds current.json (required), after.json and change.json. Validates
+// both models with unfold's checker, compares them, and writes one
+// self-contained page with unfold's renderer plus a Current / After /
+// After + marks control.
+//
+//   no after.json          the page is a plain guide; the control is hidden.
+//   after == current       the control shows, disabled, with a tooltip.
+//   otherwise              three views; ?view=after|marked picks one.
+
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ASSETS, checkModel, readModel, report } from "../../unfold/scripts/lib/check.mjs";
+import { diffModels, counts } from "./lib/diff.mjs";
+import { buildMarked } from "./lib/mark.mjs";
+import { checkChange, checkPair } from "./lib/pair.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const OWN_ASSETS = join(here, "..", "assets");
+
+const args = process.argv.slice(2);
+const strict = args.includes("--strict");
+const outIdx = args.indexOf("--out");
+const outArg = outIdx >= 0 ? args[outIdx + 1] : undefined;
+const dirArg = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--out");
+if (!dirArg) {
+  console.error("usage: node build.mjs <dir> [--out <page.html>] [--strict]");
+  process.exit(2);
+}
+const dir = resolve(dirArg);
+const paths = { current: join(dir, "current.json"), after: join(dir, "after.json"), change: join(dir, "change.json") };
+
+function load(p, optional) {
+  if (optional && !existsSync(p)) return null;
+  try {
+    return readModel(p);
+  } catch (e) {
+    console.error(`error: ${e.message}`);
+    process.exit(1);
+  }
+}
+
+const current = load(paths.current, false);
+const after = load(paths.after, true);
+const change = load(paths.change, true) || {};
+
+let failed = false;
+function check(label, model) {
+  console.error(`— ${label}`);
+  const r = checkModel(model);
+  report(r);
+  if (r.errors.length || (strict && r.warnings.length)) failed = true;
+  return r;
+}
+check("current.json", current);
+let diff = null, marked = null;
+if (after) {
+  check("after.json", after);
+  console.error("— change.json and the comparison");
+  const extra = { errors: [...checkChange(change)], warnings: [], hints: [] };
+  if (!failed) {
+    diff = diffModels(current, after);
+    extra.warnings.push(...checkPair(current, after, diff));
+    if (!diff.empty) {
+      marked = buildMarked(current, after, diff, change);
+      extra.warnings.push(...marked.warnings);
+      const r = checkModel(marked.model);
+      r.errors.forEach((m) => extra.errors.push(`marked view: ${m}`));
+      r.warnings.filter((w) => w.startsWith("layout:")).forEach((m) => extra.warnings.push(`marked view: ${m}`));
+    }
+  }
+  report(extra);
+  if (extra.errors.length || (strict && extra.warnings.length)) failed = true;
+}
+if (failed) {
+  console.error("not built: fix the errors above");
+  process.exit(1);
+}
+
+const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// JSON inside <script> must not contain "</script" or "<!--"; escaping every "<" covers both.
+const json = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
+const template = readFileSync(join(ASSETS, "template.html"), "utf8");
+const layoutJs = readFileSync(join(ASSETS, "layout.js"), "utf8");
+
+let html = template
+  .replace("__TITLE__", () => escHtml(current.title))
+  .replace("__MODEL_JSON__", () => json(current))
+  .replace("__LAYOUT_JS__", () => layoutJs);
+
+if (after) {
+  const flowOrder = (m) => {
+    const ids = [];
+    if (m.overview !== false) ids.push(null);
+    (m.flows || []).forEach((f) => { if (f && f.steps && f.steps.length) ids.push(f.id); });
+    return ids;
+  };
+  const meta = {
+    same: diff.empty,
+    sameText: `No difference: ${change.label || "this change"} doesn't change ${current.title || "this system"}.`,
+    views: diff.empty ? ["current"] : ["current", "after", "marked"],
+    base: change.base,
+    change: { label: change.label, title: change.title, url: change.url },
+    marks: marked ? marked.marks : null,
+    flowOrder: marked ? flowOrder(marked.model) : [],
+    counts: counts(diff),
+  };
+  const blocks = [
+    `<script id="bp-preview-meta" type="application/json">${json(meta)}</script>`,
+    diff.empty ? "" : `<script id="bp-model-after" type="application/json">${json(after)}</script>`,
+    diff.empty ? "" : `<script id="bp-model-marked" type="application/json">${json(marked.model)}</script>`,
+    `<script>\n${readFileSync(join(OWN_ASSETS, "overlay.pre.js"), "utf8")}</script>`,
+  ].join("\n");
+  const tag = '<script id="model-data" type="application/json">';
+  const at = html.indexOf(tag);
+  const end = at < 0 ? -1 : html.indexOf("</script>", at);
+  if (end < 0 || !html.includes("</head>") || !html.includes("</body>")) {
+    console.error("error: unfold's page template has changed: #model-data, </head> or </body> not found. Update the preview overlay.");
+    process.exit(1);
+  }
+  const cut = end + "</script>".length;
+  html = html.slice(0, cut) + "\n" + blocks + html.slice(cut);
+  html = html.replace("</head>", () => `<style>\n${readFileSync(join(OWN_ASSETS, "overlay.css"), "utf8")}</style>\n</head>`);
+  const bodyAt = html.lastIndexOf("</body>");
+  html = html.slice(0, bodyAt) + `<script>\n${readFileSync(join(OWN_ASSETS, "overlay.post.js"), "utf8")}</script>\n` + html.slice(bodyAt);
+  const c = meta.counts;
+  console.error(diff.empty ? "no difference: the view control is disabled" : `difference: ${c.added} added, ${c.changed} changed, ${c.removed} removed`);
+}
+
+const out = resolve(outArg ?? join(dir, "index.html"));
+mkdirSync(dirname(out), { recursive: true });
+writeFileSync(out, html);
+console.error(`built ${out} (${Math.round(html.length / 1024)} KB)`);

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="generator" content="blueprint reconstruct">
+<title>__TITLE__</title>
+<style>
+/* Layout: an engineering design doc. A sticky contents rail on the left, one reading column on the right. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --fg: #19212d; --muted: #586273; --line: #dce1e8;
+  --accent: #2b5aa8; --accent-soft: #e7edf8; --code-bg: #eef1f5;
+  --warn: #8f5200; --warn-soft: #fbf0dc; --crit: #a8281d; --crit-soft: #fbe7e5; --ok: #1f6b3a; --ok-soft: #e2f3e8;
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161c; --surface: #191f27; --fg: #e3e7ed; --muted: #9ba5b3; --line: #2a323e;
+    --accent: #8db0f5; --accent-soft: #1d2a42; --code-bg: #20272f;
+    --warn: #f1b860; --warn-soft: #33281a; --crit: #ff8f85; --crit-soft: #3a1f1d; --ok: #7fd49b; --ok-soft: #1b3324;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161c; --surface: #191f27; --fg: #e3e7ed; --muted: #9ba5b3; --line: #2a323e;
+  --accent: #8db0f5; --accent-soft: #1d2a42; --code-bg: #20272f;
+  --warn: #f1b860; --warn-soft: #33281a; --crit: #ff8f85; --crit-soft: #3a1f1d; --ok: #7fd49b; --ok-soft: #1b3324;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-text); font-size: 15px; line-height: 1.6; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.page { max-width: 1240px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+header.doc-head { display: grid; gap: 10px; padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 28px; }
+.head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
+h1.title { font-size: clamp(24px, 3.4vw, 32px); line-height: 1.2; font-weight: 600; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 75ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 12.5px; font-weight: 500; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; }
+.chip.info { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.chip.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.chip.crit { background: var(--crit-soft); color: var(--crit); border-color: transparent; }
+.howto { font-size: 13.5px; color: var(--muted); margin: 0; max-width: 90ch; }
+.theme { color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; cursor: pointer; line-height: 0; }
+.theme:hover { color: var(--accent); border-color: var(--accent); }
+#theme svg{display:block;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#theme .ico-sun{display:none}:root[data-theme="dark"] #theme .ico-sun{display:block}:root[data-theme="dark"] #theme .ico-moon{display:none}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #theme .ico-sun{display:block}:root:not([data-theme="light"]) #theme .ico-moon{display:none}}
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); max-height: calc(100vh - 32px); overflow-y: auto; font-size: 13px; padding-right: 6px; }
+nav.toc .group { font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 12px 8px 6px; }
+nav.toc .group:first-child { padding-top: 0; }
+nav.toc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+nav.toc li a { display: block; color: var(--fg); text-decoration: none; padding: 3px 8px; border-radius: 4px; line-height: 1.35; }
+nav.toc li a:hover, nav.toc li a.active { background: var(--accent-soft); color: var(--accent); }
+nav.toc li.l3 a { padding-left: 20px; color: var(--muted); font-size: 12.5px; }
+main.doc { min-width: 0; max-width: 84ch; }
+section.part { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 28px 24px; margin-bottom: 28px; }
+section.chunk { border-left: 4px solid var(--accent); }
+.part-label { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin: 16px 0 0; }
+h1, h2, h3, h4, h5 { scroll-margin-top: 16px; text-wrap: balance; }
+main h1 { display: none; }
+section.chunk h1 { display: block; font-size: 24px; font-weight: 600; margin: 8px 0 12px; line-height: 1.25; }
+h2 { font-size: 22px; font-weight: 600; line-height: 1.3; margin: 36px 0 12px; padding-top: 8px; }
+section.part > h2:first-of-type { margin-top: 16px; }
+h3 { font-size: 17px; font-weight: 600; line-height: 1.35; margin: 28px 0 8px; }
+h4 { font-size: 15px; font-weight: 600; margin: 20px 0 6px; }
+p, ul, ol, blockquote { margin: 0 0 12px; }
+ul, ol { padding-left: 22px; }
+li { margin: 3px 0; }
+li > ul, li > ol { margin: 4px 0; }
+li > p { margin: 0 0 6px; }
+strong { font-weight: 600; }
+blockquote { border-left: 3px solid var(--line); padding: 2px 0 2px 14px; color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a > code { color: inherit; }
+.code { overflow-x: auto; background: var(--code-bg); border-radius: 6px; margin: 0 0 16px; }
+.code pre { margin: 0; padding: 14px 16px; }
+.code code { background: none; padding: 0; font-size: 12.5px; line-height: 1.55; overflow-wrap: normal; white-space: pre; }
+.diagram { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 0 0 16px; background: var(--surface); }
+.diagram pre { margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; white-space: pre; }
+.diagram pre.mermaid.failed::before { content: "Couldn't draw this diagram (offline, or the Mermaid script was blocked), so this is its source."; display: block; font-family: var(--font-text); font-size: 12px; color: var(--muted); margin-bottom: 8px; white-space: normal; }
+.diagram pre.mermaid.drawn { display: none; }
+.diagram .mermaid-diagram { margin: 0; }
+.diagram .mermaid-diagram svg { max-width: none; margin: 0; }
+.table-wrap { overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); min-width: 9ch; }
+th { background: var(--code-bg); font-weight: 600; font-size: 12.5px; }
+tbody tr:last-child td { border-bottom: 0; }
+.mark { display: inline-block; font-size: 11.5px; font-weight: 600; line-height: 1.4; padding: 0 7px; border-radius: 999px; vertical-align: 1px; white-space: nowrap; }
+.mark-inferred { background: var(--warn-soft); color: var(--warn); }
+.mark-unknown { background: var(--crit-soft); color: var(--crit); }
+.mark-quirk { background: var(--accent-soft); color: var(--accent); }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.toc { position: static; max-height: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  section.part { padding: 4px 16px 18px; }
+}
+@media print {
+  nav.toc, .theme { display: none; }
+  .layout { display: block; }
+  section.part { break-inside: auto; border: 0; padding: 0; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="doc-head">
+    <div class="head-row"><div class="eyebrow">__EYEBROW__</div><button class="theme" id="theme" type="button" title="Switch light or dark" aria-label="Switch light or dark"><svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button></div>
+    <h1 class="title">__HEADING__</h1>
+    __LEDE__
+    <div class="chips">__CHIPS__</div>
+    <p class="howto">To build the system, give a coding agent <code>design.md</code> and one chunk at a time, in order. Each chunk lists what it depends on and the checks that say it is done. Facts marked <span class="mark mark-inferred">Inferred</span> were not confirmed in the code, and <span class="mark mark-unknown">Unknown</span> ones are open questions.</p>
+  </header>
+  <div class="layout">
+    <nav class="toc" aria-label="Contents">__TOC__</nav>
+    <main class="doc">__BODY__</main>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("theme");
+  btn.addEventListener("click", function () {
+    var dark = root.getAttribute("data-theme") === "dark" || (!root.getAttribute("data-theme") && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+  });
+  // Highlight the contents entry of the section in view.
+  var links = Array.prototype.slice.call(document.querySelectorAll("nav.toc a[href^='#']"));
+  var byId = {};
+  links.forEach(function (a) { byId[decodeURIComponent(a.getAttribute("href").slice(1))] = a; });
+  if (!("IntersectionObserver" in window)) return;
+  var current = null;
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var a = byId[e.target.id];
+      if (!a) return;
+      if (current) current.classList.remove("active");
+      a.classList.add("active");
+      current = a;
+    });
+  }, { rootMargin: "0px 0px -75% 0px" });
+  Object.keys(byId).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+})();
+</script>
+<script>
+// Draws the ```mermaid blocks. An artifact viewer adds its own Mermaid script
+// and draws them; anywhere else this loads Mermaid from jsDelivr, pinned to one
+// version and checked against its hash. Without the network, the source stays.
+(function () {
+  var MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js";
+  var MERMAID_SRI = "sha256-m1KT/UuT7oQQENEIkUfFhdKimn+WBQcNKg2NPDL5CCA=";
+  var pres = Array.prototype.slice.call(document.querySelectorAll("pre.mermaid"));
+  if (!pres.length) return;
+  var root = document.documentElement;
+  var sources = pres.map(function (p) { return p.textContent; });
+  var seq = 0;
+  var lastDark = null;
+
+  function isDark() {
+    var t = root.getAttribute("data-theme");
+    return t === "dark" || (!t && !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches));
+  }
+  function fail() { pres.forEach(function (p) { if (!p.classList.contains("drawn")) p.classList.add("failed"); }); }
+
+  function draw() {
+    var m = window.mermaid;
+    if (!m) return;
+    var dark = isDark();
+    if (dark === lastDark) return;
+    lastDark = dark;
+    var css = getComputedStyle(root);
+    var v = function (name) { return css.getPropertyValue(name).trim(); };
+    m.initialize({
+      startOnLoad: false, securityLevel: "strict", theme: "base",
+      flowchart: { useMaxWidth: false }, sequence: { useMaxWidth: false }, er: { useMaxWidth: false }, state: { useMaxWidth: false },
+      themeVariables: {
+        darkMode: dark, background: v("--surface"), mainBkg: v("--accent-soft"), primaryColor: v("--accent-soft"),
+        primaryTextColor: v("--fg"), primaryBorderColor: v("--accent"), nodeBorder: v("--accent"), lineColor: v("--muted"),
+        textColor: v("--fg"), edgeLabelBackground: v("--surface"), labelBackground: v("--surface"),
+        secondaryColor: v("--code-bg"), tertiaryColor: v("--surface"), relationLabelBackground: v("--surface"), relationLabelColor: v("--fg"), relationColor: v("--muted"), clusterBkg: v("--code-bg"), clusterBorder: v("--line"),
+        titleColor: v("--fg"), actorBkg: v("--accent-soft"), actorBorder: v("--accent"), actorTextColor: v("--fg"),
+        signalColor: v("--fg"), signalTextColor: v("--fg"), noteBkgColor: v("--warn-soft"), noteTextColor: v("--fg"),
+        attributeBackgroundColorOdd: v("--surface"), attributeBackgroundColorEven: v("--code-bg"),
+        fontFamily: getComputedStyle(document.body).fontFamily, fontSize: "14px"
+      }
+    });
+    pres.forEach(function (pre, i) {
+      var id = "mermaid-" + (seq++);
+      m.render(id, sources[i]).then(function (r) {
+        var mount = pre.previousElementSibling;
+        if (!mount || !mount.classList.contains("mermaid-diagram")) {
+          mount = document.createElement("div");
+          mount.className = "mermaid-diagram";
+          pre.parentNode.insertBefore(mount, pre);
+        }
+        mount.innerHTML = r.svg;
+        pre.classList.remove("failed");
+        pre.classList.add("drawn");
+      }, function () {
+        var junk = document.getElementById(id) || document.getElementById("d" + id);
+        if (junk) junk.parentNode.removeChild(junk);
+        pre.classList.add("failed");
+      });
+    });
+  }
+
+  function start() {
+    // The artifact viewer's own script has drawn, or is drawing, the diagrams.
+    if (window.mermaid || document.querySelector("pre.mermaid[data-claude-mermaid-claimed]")) return;
+    var s = document.createElement("script");
+    s.src = MERMAID_URL;
+    s.integrity = MERMAID_SRI;
+    s.crossOrigin = "anonymous";
+    s.referrerPolicy = "no-referrer";
+    s.onload = function () {
+      draw();
+      new MutationObserver(draw).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+      if (window.matchMedia) {
+        var mq = window.matchMedia("(prefers-color-scheme: dark)");
+        if (mq.addEventListener) mq.addEventListener("change", draw);
+      }
+    };
+    s.onerror = fail;
+    document.head.appendChild(s);
+  }
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start);
+})();
+</script>
+</body>
+</html>

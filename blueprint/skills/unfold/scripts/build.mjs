@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+// Usage: node build.mjs <model.json> [<out.html>] [--strict]
+// Without <out.html>, writes index.html next to the model.
+// Validates the model, then writes one self-contained HTML file: no network
+// requests, no external fonts or scripts.
+
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { ASSETS, checkModel, readModel, report } from "./lib/check.mjs";
+
+const args = process.argv.slice(2);
+const strict = args.includes("--strict");
+const [modelPath, outArg] = args.filter((a) => !a.startsWith("--"));
+if (!modelPath) {
+  console.error("usage: node build.mjs <model.json> [<out.html>] [--strict]");
+  process.exit(2);
+}
+
+let model;
+try {
+  model = readModel(modelPath);
+} catch (e) {
+  console.error(`error: ${e.message}`);
+  process.exit(1);
+}
+const result = checkModel(model);
+report(result);
+if (result.errors.length || (strict && result.warnings.length)) {
+  console.error("not built: fix the errors above");
+  process.exit(1);
+}
+
+const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// JSON inside <script> must not contain "</script" or "<!--"; escaping every "<" covers both.
+const json = JSON.stringify(model).replace(/</g, "\\u003c");
+const layoutJs = readFileSync(join(ASSETS, "layout.js"), "utf8");
+const template = readFileSync(join(ASSETS, "template.html"), "utf8");
+
+const html = template
+  .replace("__TITLE__", () => escHtml(model.title))
+  .replace("__MODEL_JSON__", () => json)
+  .replace("__LAYOUT_JS__", () => layoutJs);
+
+const out = resolve(outArg ?? join(dirname(modelPath), "index.html"));
+mkdirSync(dirname(out), { recursive: true });
+writeFileSync(out, html);
+console.error(`built ${out} (${Math.round(html.length / 1024)} KB)`);

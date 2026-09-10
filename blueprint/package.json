@@ -1,0 +1,20 @@
+{
+  "name": "blueprint",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Majid Q. <abumusamq@gmail.com>",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build": "node skills/unfold/scripts/build.mjs",
+    "example:unfold": "npm run build examples/photo-sharing-unfold/model.json -- --strict",
+    "build:preview": "node skills/preview/scripts/build.mjs",
+    "example:preview": "npm run build:preview examples/photo-sharing-preview -- --strict",
+    "validate": "node skills/unfold/scripts/validate.mjs",
+    "build:reconstruct": "node skills/reconstruct/scripts/build.mjs",
+    "example:reconstruct": "npm run build:reconstruct examples/photo-sharing-reconstruct -- --strict"
+  }
+}

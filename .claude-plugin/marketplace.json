@@ -1,0 +1,18 @@
+{
+  "name": "wolfpack",
+  "owner": {
+    "name": "Majid Q.",
+    "url": "https://github.com/abumq"
+  },
+  "plugins": [
+    {
+      "name": "blueprint",
+      "source": "./blueprint",
+      "description": "Create standalone interactive visual blueprints of software components, architectures, and system designs.",
+      "author": {
+        "name": "Majid Q.",
+        "url": "https://github.com/abumq"
+      }
+    }
+  ]
+}

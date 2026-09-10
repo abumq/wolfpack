@@ -1,0 +1,31 @@
+/* blueprint:preview — view control and change marks */
+.bp-views{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;width:fit-content;font:12px var(--mono);color:var(--muted)}
+.bp-views.same .seg button{pointer-events:none}
+.bp-views.same{cursor:help}
+.bp-ref{font:600 12px var(--mono);color:var(--accent);text-decoration:none}
+a.bp-ref:hover{text-decoration:underline}
+.bp-legend{display:inline-flex;gap:6px}
+.bp-chip{font:600 10.5px var(--font);letter-spacing:.04em;text-transform:uppercase;border-radius:8px;padding:1px 7px;border:1px solid}
+.bp-chip.bp-added{color:var(--c-green);border-color:var(--c-green)}
+.bp-chip.bp-changed{color:var(--c-amber);border-color:var(--c-amber)}
+.bp-chip.bp-removed{color:var(--c-red);border-color:var(--c-red)}
+.bp-halo{fill:none!important;stroke-width:9!important;stroke-opacity:.32;stroke-dasharray:none!important;pointer-events:none}
+.bp-halo.bp-added{stroke:var(--c-green)!important}
+.bp-halo.bp-changed{stroke:var(--c-amber)!important}
+.bp-halo.bp-removed{stroke:var(--c-red)!important}
+.node.bp-removed .box,.tbl.bp-removed rect:not(.bp-halo){stroke-dasharray:5 4}
+.node.bp-removed > :not(.bp-halo):not(.bp-pill),.tbl.bp-removed text,.edge.bp-removed .ln,.edge.bp-removed .lbl{opacity:.5}
+.node.bp-removed .t,.tbl.bp-removed text,.edge.bp-removed .lbl{text-decoration:line-through}
+.edge.bp-removed .ln{stroke-dasharray:6 5}
+.sq-msg.bp-removed .ln{stroke-dasharray:6 5;opacity:.55}
+.bp-pill rect{stroke:none}
+.bp-pill text{font:700 9.5px var(--font);letter-spacing:.05em;fill:#fff}
+.bp-pill.bp-added rect{fill:var(--c-green)}
+.bp-pill.bp-changed rect{fill:var(--c-amber)}
+.bp-pill.bp-removed rect{fill:var(--c-red)}
+.tab.bp-tab::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:6px;vertical-align:1px}
+.tab.bp-added::after{background:var(--c-green)}
+.tab.bp-changed::after{background:var(--c-amber)}
+.tab.bp-removed{text-decoration:line-through}
+.tab.bp-removed::after{background:var(--c-red)}
+@media print{.bp-views .seg{display:none}}

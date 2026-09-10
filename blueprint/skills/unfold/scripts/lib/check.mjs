@@ -1,0 +1,318 @@
+// Checks a system model: structure, references, layout and possible secrets.
+// Returns { errors, warnings, hints, layout }. No dependencies beyond Node 18.
+//
+// errors stop the build. warnings make the page wrong or hard to read, and
+// --strict fails on them. hints point at explanation gaps (an edge no flow
+// uses, no decisions or failure modes); they never fail a build.
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import vm from "node:vm";
+
+const here = dirname(fileURLToPath(import.meta.url));
+export const ASSETS = join(here, "..", "..", "assets");
+
+let layoutEngine = null;
+export function loadLayout() {
+  if (layoutEngine) return layoutEngine;
+  const src = readFileSync(join(ASSETS, "layout.js"), "utf8");
+  const sandbox = { globalThis: {} };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(src, sandbox, { filename: "layout.js" });
+  layoutEngine = sandbox.BlueprintLayout;
+  return layoutEngine;
+}
+
+const KINDS = new Set(["actor", "ui", "service", "api", "worker", "job", "function", "queue", "store", "cache", "bucket", "search", "external", "device"]);
+const COLORS = new Set(["red", "orange", "amber", "green", "teal", "blue", "purple", "pink", "gray"]);
+const TONES = new Set(["info", "warn", "ok", "unverified", "muted"]);
+const ID = /^[A-Za-z0-9_-]+$/;
+const STEP_TEXT_MAX = 420;
+
+// Patterns that suggest a secret or credential leaked into the model.
+const SECRET_PATTERNS = [
+  [/AKIA[0-9A-Z]{16}/, "an AWS access key id"],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "a private key"],
+  [/\bgh[pousr]_[A-Za-z0-9]{30,}/, "a GitHub token"],
+  [/\bxox[abposr]-[A-Za-z0-9-]{10,}/, "a Slack token"],
+  [/\bsk-[A-Za-z0-9_-]{20,}/, "an API secret key"],
+  [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, "a JWT"],
+  [/(password|passwd|secret|api[_-]?key|token)\s*[:=]\s*["']?[^\s"'`]{8,}/i, "a credential assignment"],
+  [/\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/i, "a URL with a password"],
+];
+
+function walkStrings(value, path, out) {
+  if (typeof value === "string") out.push([path, value]);
+  else if (Array.isArray(value)) value.forEach((v, i) => walkStrings(v, `${path}[${i}]`, out));
+  else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) walkStrings(v, path ? `${path}.${k}` : k, out);
+  return out;
+}
+
+const arr = (v) => (Array.isArray(v) ? v : []);
+
+export function checkModel(model) {
+  const errors = [];
+  const warnings = [];
+  const hints = [];
+  const err = (m) => errors.push(m);
+  const warn = (m) => warnings.push(m);
+  const hint = (m) => hints.push(m);
+
+  if (!model || typeof model !== "object" || Array.isArray(model)) {
+    return { errors: ["the model must be a JSON object"], warnings, hints, layout: null };
+  }
+  if (model.schema !== undefined && model.schema !== 1) warn(`schema is ${model.schema}; this renderer knows schema 1`);
+  if (!model.title || typeof model.title !== "string") err("title is required");
+  if (!Array.isArray(model.nodes) || model.nodes.length === 0) err("nodes must be a non-empty array");
+
+  const nodes = arr(model.nodes);
+  const edges = arr(model.edges);
+  const flows = arr(model.flows);
+  const states = arr(model.states);
+
+  const nodeIds = new Map();
+  const tableIds = new Set();
+  nodes.forEach((n, i) => {
+    const at = `nodes[${i}]`;
+    if (!n || typeof n !== "object") return err(`${at} must be an object`);
+    if (!n.id || !ID.test(n.id)) return err(`${at}.id "${n.id}" must match ${ID} (no dots: a dot separates node and table)`);
+    if (nodeIds.has(n.id)) err(`duplicate node id "${n.id}"`);
+    nodeIds.set(n.id, n);
+    if (!n.title) warn(`node "${n.id}" has no title`);
+    if (n.kind && !KINDS.has(n.kind)) warn(`node "${n.id}": unknown kind "${n.kind}"; known: ${[...KINDS].join(", ")}`);
+    for (const k of ["col", "row"]) if (!Number.isInteger(n[k]) || n[k] < 0) err(`node "${n.id}": ${k} must be an integer >= 0`);
+    for (const k of ["colSpan", "rowSpan"]) if (n[k] !== undefined && (!Number.isInteger(n[k]) || n[k] < 1)) err(`node "${n.id}": ${k} must be an integer >= 1`);
+    if (!n.detail || !n.detail.summary) warn(`node "${n.id}" has no detail.summary; clicking it shows little`);
+    if (n.detail && (!n.detail.files || !n.detail.files.length) && !n.inferred && !n.external && n.kind !== "external" && n.kind !== "actor") {
+      warn(`node "${n.id}" cites no files and is not marked inferred`);
+    }
+    const seen = new Set();
+    arr(n.tables).forEach((t, j) => {
+      if (!t || !t.id || !ID.test(t.id)) return err(`node "${n.id}" tables[${j}].id must match ${ID}`);
+      if (seen.has(t.id)) err(`node "${n.id}": duplicate table id "${t.id}"`);
+      seen.add(t.id);
+      tableIds.add(`${n.id}.${t.id}`);
+    });
+  });
+
+  // Overlapping grid cells.
+  const cells = new Map();
+  nodes.forEach((n) => {
+    if (!n || !n.id || !Number.isInteger(n.col) || !Number.isInteger(n.row)) return;
+    for (let c = n.col; c < n.col + (n.colSpan || 1); c++) {
+      for (let r = n.row; r < n.row + (n.rowSpan || 1); r++) {
+        const k = `${c},${r}`;
+        if (cells.has(k)) err(`nodes "${cells.get(k)}" and "${n.id}" overlap at col ${c}, row ${r}`);
+        else cells.set(k, n.id);
+      }
+    }
+  });
+
+  const zones = arr(model.zones);
+  const zoneBox = (z) => ({ c1: z.col, r1: z.row, c2: z.col + (z.colSpan || 1), r2: z.row + (z.rowSpan || 1) });
+  zones.forEach((z, i) => {
+    if (!Number.isInteger(z.col) || !Number.isInteger(z.row)) return err(`zones[${i}] needs integer col and row`);
+    for (let j = 0; j < i; j++) {
+      const a = zoneBox(zones[j]), b = zoneBox(z);
+      if (a.c1 < b.c2 && b.c1 < a.c2 && a.r1 < b.r2 && b.r1 < a.r2) warn(`zones "${zones[j].id || j}" and "${z.id || i}" overlap; give each zone its own cells`);
+    }
+  });
+
+  const stateIds = new Set();
+  states.forEach((s, i) => {
+    if (!s || !s.id) return err(`states[${i}] needs an id`);
+    if (stateIds.has(s.id)) err(`duplicate state id "${s.id}"`);
+    stateIds.add(s.id);
+    if (s.color && !COLORS.has(s.color)) warn(`state "${s.id}": unknown color "${s.color}"; known: ${[...COLORS].join(", ")}`);
+  });
+
+  const endOk = (end) => {
+    if (typeof end !== "string") return false;
+    const i = end.indexOf(".");
+    return i < 0 ? nodeIds.has(end) : tableIds.has(end);
+  };
+  const edgeIds = new Set();
+  edges.forEach((e, i) => {
+    const at = `edges[${i}]`;
+    if (!e || !e.id || !ID.test(e.id)) return err(`${at}.id "${e && e.id}" must match ${ID}`);
+    if (edgeIds.has(e.id) || nodeIds.has(e.id)) err(`duplicate id "${e.id}" (edge ids must differ from each other and from node ids)`);
+    edgeIds.add(e.id);
+    if (!endOk(e.from)) err(`edge "${e.id}": from "${e.from}" is not a node or node.table`);
+    if (!endOk(e.to)) err(`edge "${e.id}": to "${e.to}" is not a node or node.table`);
+    if (endOk(e.from) && endOk(e.to) && e.from.split(".")[0] === e.to.split(".")[0]) err(`edge "${e.id}" starts and ends on the same node; self-loops are not drawn`);
+    if (e.state !== undefined && states.length && !stateIds.has(e.state)) err(`edge "${e.id}": unknown state "${e.state}"`);
+    if (e.label && e.label.length > 28) warn(`edge "${e.id}": label has ${e.label.length} chars; keep it under 28 and put the rest in detail`);
+    if (e.labelAt !== undefined && (typeof e.labelAt !== "number" || e.labelAt < 0 || e.labelAt > 1)) err(`edge "${e.id}": labelAt must be a number from 0 to 1`);
+  });
+
+  // References from the explanation sections to the diagram.
+  const refs = (at, o) => {
+    arr(o.nodes).forEach((id) => { if (!nodeIds.has(id)) err(`${at}: unknown node "${id}"`); });
+    arr(o.edges).forEach((id) => { if (!edgeIds.has(id)) err(`${at}: unknown edge "${id}"`); });
+    arr(o.tables).forEach((id) => { if (!tableIds.has(id)) err(`${at}: unknown table "${id}" (use node.table)`); });
+  };
+
+  const usedEdges = new Set();
+  const usedNodes = new Set();
+  const flowSteps = new Map();
+  const flowIds = new Set(["overview"]);
+  flows.forEach((f, i) => {
+    const at = `flows[${i}]`;
+    if (!f || !f.id || !ID.test(f.id)) return err(`${at}.id must match ${ID}`);
+    if (flowIds.has(f.id)) err(`duplicate flow id "${f.id}" ("overview" is reserved)`);
+    flowIds.add(f.id);
+    if (!f.title) warn(`flow "${f.id}" has no title`);
+    if (!Array.isArray(f.steps) || !f.steps.length) return err(`flow "${f.id}" needs at least one step`);
+    flowSteps.set(f.id, f.steps.length);
+    f.steps.forEach((s, j) => {
+      const sat = `flow "${f.id}" step ${j + 1}`;
+      if (!s.title) warn(`${sat} has no title`);
+      if (!s.text) warn(`${sat} has no text`);
+      refs(sat, s);
+      arr(s.edges).forEach((id) => usedEdges.add(id));
+      arr(s.nodes).forEach((id) => usedNodes.add(id));
+      if (!arr(s.nodes).length && !arr(s.edges).length && !arr(s.tables).length) warn(`${sat} highlights nothing`);
+      if (s.text && String(s.text).length > STEP_TEXT_MAX) hint(`${sat}: text has ${String(s.text).length} chars; split the step or move detail into the node`);
+    });
+  });
+  if (flows.length > 9) warn(`${flows.length} flows; only the first 9 get number keys`);
+
+  const section = (name, check) => {
+    const seen = new Set();
+    arr(model[name]).forEach((o, i) => {
+      const at = `${name}[${i}]`;
+      if (!o || typeof o !== "object") return err(`${at} must be an object`);
+      if (!o.id || !ID.test(o.id)) return err(`${at}.id "${o.id}" must match ${ID}`);
+      if (seen.has(o.id)) err(`duplicate ${name} id "${o.id}"`);
+      seen.add(o.id);
+      if (!o.title) warn(`${name} "${o.id}" has no title`);
+      refs(`${name} "${o.id}"`, o);
+      check(o, `${name} "${o.id}"`);
+    });
+    return seen;
+  };
+
+  const refOwner = new Map();
+  const decisionIds = section("decisions", (d, at) => {
+    if (!d.why) warn(`${at} has no why; a decision without its reason explains nothing`);
+    if (d.ref === undefined) return;
+    const list = [].concat(d.ref);
+    if (!list.length || list.some((r) => typeof r !== "string" || !r)) return err(`${at}: ref must be a string or a non-empty list of strings`);
+    list.forEach((r) => {
+      if (refOwner.has(r)) err(`${at}: ref "${r}" is also on decision "${refOwner.get(r)}"`);
+      else refOwner.set(r, d.id);
+    });
+  });
+  const failureIds = section("failures", (f, at) => {
+    if (!f.effect) warn(`${at} has no effect; say what the user or the system sees`);
+    if (!arr(f.nodes).length && !arr(f.edges).length && !arr(f.tables).length) warn(`${at} highlights nothing`);
+  });
+  section("lifecycles", (l, at) => {
+    if (l.table !== undefined && !tableIds.has(l.table)) err(`${at}: unknown table "${l.table}" (use node.table)`);
+    const ids = new Set();
+    arr(l.states).forEach((s, j) => {
+      if (!s || !s.id) return err(`${at} states[${j}] needs an id`);
+      if (ids.has(s.id)) err(`${at}: duplicate state "${s.id}"`);
+      ids.add(s.id);
+      if (s.tone && !TONES.has(s.tone)) warn(`${at}: state "${s.id}" has unknown tone "${s.tone}"`);
+    });
+    if (ids.size < 2) err(`${at} needs at least 2 states`);
+    arr(l.transitions).forEach((t, j) => {
+      const tat = `${at} transitions[${j}]`;
+      if (!ids.has(t.from)) err(`${tat}: from "${t.from}" is not a state`);
+      if (!ids.has(t.to)) err(`${tat}: to "${t.to}" is not a state`);
+      if (t.by !== undefined && !nodeIds.has(t.by) && !edgeIds.has(t.by)) err(`${tat}: by "${t.by}" is not a node or an edge`);
+    });
+  });
+
+  for (const [i, n] of nodes.entries()) {
+    if (!n || !n.detail) continue;
+    arr(n.detail.decisions).forEach((d) => {
+      if (typeof d !== "string") err(`nodes[${i}].detail.decisions must be strings`);
+      else if (refOwner.size && !decisionIds.has(d) && !refOwner.has(d) && /^[A-Z]+-?\d+$/.test(d)) warn(`node "${n.id}": decision "${d}" is not a decision id or ref`);
+    });
+  }
+
+  // covers: what the source design document names. Each item must appear somewhere in the model, caveats included.
+  if (model.covers !== undefined) {
+    if (!Array.isArray(model.covers)) err("covers must be a list of strings");
+    else {
+      const { covers, ...rest } = model;
+      const text = walkStrings(rest, "", []).map(([, v]) => v).join("\n").toLowerCase();
+      const missing = covers.filter((c) => typeof c === "string" && !refOwner.has(c) && !text.includes(c.toLowerCase()));
+      if (missing.length) warn(`covers: ${missing.length} of ${covers.length} item(s) are not in the model; add each, or list it in caveats as left out: ${missing.join(", ")}`);
+    }
+  }
+
+  const targetOk = (t) => {
+    if (typeof t !== "string") return false;
+    const c = t.indexOf(":");
+    if (c > 0) {
+      const kind = t.slice(0, c), id = t.slice(c + 1);
+      if (kind === "node") return nodeIds.has(id);
+      if (kind === "table") return tableIds.has(id);
+      if (kind === "edge") return edgeIds.has(id);
+      if (kind === "decision") return decisionIds.has(id);
+      if (kind === "failure") return failureIds.has(id);
+      return false;
+    }
+    const [flow, step] = t.split("/");
+    if (!flowSteps.has(flow)) return false;
+    if (step === undefined) return true;
+    return /^\d+$/.test(step) && +step >= 1 && +step <= flowSteps.get(flow);
+  };
+  arr(model.questions).forEach((q, i) => {
+    const at = `questions[${i}]`;
+    if (!q || !q.q || !q.a) return err(`${at} needs q and a`);
+    if (q.show !== undefined && !targetOk(q.show)) err(`${at}: show "${q.show}" is not a flow, flow/step, or node:, table:, edge:, decision: or failure: target`);
+  });
+
+  if (model.access) {
+    const cols = arr(model.access.columns).length;
+    arr(model.access.rows).forEach((r, i) => {
+      if (arr(r.cells).length !== cols) err(`access.rows[${i}] has ${arr(r.cells).length} cells but there are ${cols} columns`);
+    });
+  }
+
+  for (const [path, s] of walkStrings(model, "", [])) {
+    for (const [re, what] of SECRET_PATTERNS) {
+      if (re.test(s)) { warn(`${path} looks like it holds ${what}; remove it before you share the diagram`); break; }
+    }
+  }
+
+  // Explanation gaps. These read as advice to the agent that wrote the model.
+  if (!model.overview || !model.overview.text) hint("overview.text is empty; say in 2 or 3 paragraphs how the parts work together");
+  if (model.overview && !arr(model.overview.points).length) hint("overview.points is empty; add 3 to 5 key ideas a reader must hold to understand the system");
+  if (flows.length < 2) hint(`${flows.length} flow(s); most systems need 2 to 6 to explain their main scenarios`);
+  if (!arr(model.decisions).length) hint("no decisions; add the 2 to 5 choices that shaped the design, each with its reason and cost");
+  if (!arr(model.failures).length) hint("no failures; add what happens when the main dependencies fail, and how the system recovers");
+  if (!arr(model.questions).length) hint("no questions; add 3 to 6 questions a newcomer asks, each with a short answer and a show target");
+  edges.forEach((e) => { if (e && e.id && !usedEdges.has(e.id)) hint(`edge "${e.id}" is in no flow; readers see it only in the overview`); });
+  const touched = new Set(usedNodes);
+  edges.forEach((e) => { if (e && typeof e.from === "string" && typeof e.to === "string") { touched.add(e.from.split(".")[0]); touched.add(e.to.split(".")[0]); } });
+  nodes.forEach((n) => { if (n && n.id && !touched.has(n.id)) hint(`node "${n.id}" has no edges and is in no flow; connect it or remove it`); });
+
+  let layout = null;
+  if (!errors.length) {
+    layout = loadLayout().compute(model);
+    layout.warnings.forEach((w) => warn(`layout: ${w}`));
+  }
+  return { errors, warnings, hints, layout };
+}
+
+export function readModel(path) {
+  const raw = readFileSync(path, "utf8");
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    throw new Error(`${path} is not valid JSON: ${e.message}`);
+  }
+}
+
+export function report({ errors, warnings, hints = [] }, out = console) {
+  errors.forEach((m) => out.error(`error: ${m}`));
+  warnings.forEach((m) => out.error(`warning: ${m}`));
+  hints.forEach((m) => out.error(`hint: ${m}`));
+  out.error(`${errors.length} error(s), ${warnings.length} warning(s), ${hints.length} hint(s)`);
+}
