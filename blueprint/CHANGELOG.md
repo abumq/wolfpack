@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] - 2026-12-11
+
+### Fixed
+
+- `unfold` assigns each path to a module by what it does, from its entry point and callers, not by its folder. A path that no module covers is left out and named in the overview's caveats.
+- A module sub-agent leaves out a path that doesn't serve its module and hands it back with the module it belongs to, instead of writing a flow for it. The orchestrator moves it there.
+- The final check tests that every node and flow on a module page fits the module's one-line summary.
+
 ## [0.9.0] - 2026-12-11
 
 ### Added
