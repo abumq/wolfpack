@@ -13,7 +13,7 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ASSETS, checkModel, readModel, report } from "../../unfold/scripts/lib/check.mjs";
+import { ASSETS, checkModel, embedAnimations, loadAnimations, readModel, report } from "../../unfold/scripts/lib/check.mjs";
 import { diffModels, counts } from "./lib/diff.mjs";
 import { buildMarked } from "./lib/mark.mjs";
 import { checkChange, checkPair } from "./lib/pair.mjs";
@@ -51,14 +51,20 @@ let failed = false;
 function check(label, model) {
   console.error(`— ${label}`);
   const r = checkModel(model);
+  // Animation files sit next to the models, in <dir>.
+  const anims = loadAnimations(model, dir);
+  r.errors.push(...anims.errors);
+  r.warnings.push(...anims.warnings);
   report(r);
   if (r.errors.length || (strict && r.warnings.length)) failed = true;
+  r.animations = anims.html;
   return r;
 }
-check("current.json", current);
+const currentCheck = check("current.json", current);
+let afterCheck = null;
 let diff = null, marked = null;
 if (after) {
-  check("after.json", after);
+  afterCheck = check("after.json", after);
   console.error("— change.json and the comparison");
   const extra = { errors: [...checkChange(change)], warnings: [], hints: [] };
   if (!failed) {
@@ -88,7 +94,7 @@ const layoutJs = readFileSync(join(ASSETS, "layout.js"), "utf8");
 
 let html = template
   .replace("__TITLE__", () => escHtml(current.title))
-  .replace("__MODEL_JSON__", () => json(current))
+  .replace("__MODEL_JSON__", () => json(embedAnimations(current, currentCheck.animations)))
   .replace("__LAYOUT_JS__", () => layoutJs);
 
 if (after) {
@@ -110,8 +116,8 @@ if (after) {
   };
   const blocks = [
     `<script id="bp-preview-meta" type="application/json">${json(meta)}</script>`,
-    diff.empty ? "" : `<script id="bp-model-after" type="application/json">${json(after)}</script>`,
-    diff.empty ? "" : `<script id="bp-model-marked" type="application/json">${json(marked.model)}</script>`,
+    diff.empty ? "" : `<script id="bp-model-after" type="application/json">${json(embedAnimations(after, afterCheck.animations))}</script>`,
+    diff.empty ? "" : `<script id="bp-model-marked" type="application/json">${json(embedAnimations(marked.model, afterCheck.animations))}</script>`,
     `<script>\n${readFileSync(join(OWN_ASSETS, "overlay.pre.js"), "utf8")}</script>`,
   ].join("\n");
   const tag = '<script id="model-data" type="application/json">';
@@ -128,6 +134,8 @@ if (after) {
   html = html.slice(0, bodyAt) + `<script>\n${readFileSync(join(OWN_ASSETS, "overlay.post.js"), "utf8")}</script>\n` + html.slice(bodyAt);
   const c = meta.counts;
   console.error(diff.empty ? "no difference: the view control is disabled" : `difference: ${c.added} added, ${c.changed} changed, ${c.removed} removed`);
+  const an = diff.animations;
+  if (an.added.length || an.removed.length || an.changed.length) console.error(`animations: ${an.added.length} added, ${an.changed.length} changed, ${an.removed.length} removed`);
 }
 
 const out = resolve(outArg ?? join(dir, "index.html"));

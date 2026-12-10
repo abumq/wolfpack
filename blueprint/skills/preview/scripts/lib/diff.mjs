@@ -147,7 +147,7 @@ function flowsDiff(before, after) {
 const empty = (s) => !s.added.length && !s.removed.length && !s.changed.length;
 
 // Returns { empty, nodes, tables, edges, flows, decisions, failures, lifecycles,
-// questions, numbers, glossary, access, overview, moved }.
+// questions, numbers, glossary, animations, access, overview, moved }.
 export function diffModels(before, after) {
   const d = {
     nodes: section(before.nodes, after.nodes, "id", NODE_LAYOUT),
@@ -160,6 +160,7 @@ export function diffModels(before, after) {
     questions: section(before.questions, after.questions, "q"),
     numbers: section(before.numbers, after.numbers, "label"),
     glossary: section(before.glossary, after.glossary, "term"),
+    animations: section(before.animations, after.animations),
     access: !same(before.access, after.access),
     overview: !same(before.overview, after.overview),
   };
@@ -170,7 +171,7 @@ export function diffModels(before, after) {
     const o = n && a.get(n.id);
     return o && ["col", "row", "colSpan", "rowSpan"].some((k) => (o[k] ?? (k.endsWith("Span") ? 1 : undefined)) !== (n[k] ?? (k.endsWith("Span") ? 1 : undefined)));
   }).map((n) => n.id);
-  d.empty = ["nodes", "tables", "edges", "flows", "decisions", "failures", "lifecycles", "questions", "numbers", "glossary"].every((k) => empty(d[k])) && !d.access && !d.overview;
+  d.empty = ["nodes", "tables", "edges", "flows", "decisions", "failures", "lifecycles", "questions", "numbers", "glossary", "animations"].every((k) => empty(d[k])) && !d.access && !d.overview;
   return d;
 }
 

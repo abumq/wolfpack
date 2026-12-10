@@ -362,6 +362,16 @@ export function loadAnimations(model, baseDir) {
   return { errors, warnings, html };
 }
 
+// An animation runs in a sandboxed frame; this policy also stops it from reaching the network.
+const ANIM_CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:">`;
+const withCsp = (h) => (/<head(?:\s[^>]*)?>/i.test(h) ? h.replace(/<head(?:\s[^>]*)?>/i, (m) => m + ANIM_CSP) : ANIM_CSP + h);
+
+// Returns a copy of the model with each animation's HTML, from loadAnimations, inside it.
+export function embedAnimations(model, html) {
+  if (!Array.isArray(model.animations)) return model;
+  return { ...model, animations: model.animations.map((a) => ({ ...a, html: withCsp((a && html.get(a.id)) ?? "") })) };
+}
+
 export function readModel(path) {
   const raw = readFileSync(path, "utf8");
   try {

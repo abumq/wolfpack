@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.8.1] - 2026-12-10
+
+### Added
+
+- `preview` supports animations. Each view shows the animations of its own model: Current from `current.json`, After and the marked view from `after.json`. The comparison treats an added, removed or changed animation as a difference, and the build reports the count.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added

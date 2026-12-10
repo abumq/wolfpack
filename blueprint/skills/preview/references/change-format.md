@@ -45,9 +45,10 @@ All fields are optional; the build checks their types.
 
 ## How the comparison works
 
-`build.mjs` compares the two models by id: nodes, tables (`node.table`), edges, flows, decisions, failures, lifecycles; questions by `q`, numbers by `label`, glossary by `term`; flow steps by `id`, then `title`, then position. It ignores layout (`col`, `row`, spans, edge sides, label offsets), line numbers in file references, and `generated`.
+`build.mjs` compares the two models by id: nodes, tables (`node.table`), edges, flows, decisions, failures, lifecycles; animations by `id`; questions by `q`, numbers by `label`, glossary by `term`; flow steps by `id`, then `title`, then position. It ignores layout (`col`, `row`, spans, edge sides, label offsets), line numbers in file references, and `generated`.
 
 - **No difference**: the page shows the view control greyed out, with a tooltip that the change doesn't change the system.
+- **Animations**: the animation files (`animations[].src`) sit in the same folder as `current.json` and `after.json`. Current shows the files `current.json` names; After and the marked view show the files `after.json` names. To change an animation, give `after.json` its own file, for example `scale-up.after.html`: the comparison sees the new `src`, and Current keeps the old animation. A change to animations alone still counts as a difference.
 - **A difference**: three views. `?view=after` and `?view=marked` on the page URL open them directly; `#flow/step` links still work in each view.
 
 ## The marked view

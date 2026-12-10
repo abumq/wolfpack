@@ -320,3 +320,34 @@ test("worktree checks out a commit apart from the user's checkout and removes it
   assert.ok(!existsSync(added.path));
   assert.ok(existsSync(join(dir, "dirty.txt")));
 });
+
+/* ---------- animations ---------- */
+
+test("an animation-only change is a difference, and every view gets its animation", () => {
+  const dir = tmp();
+  const a = minimal();
+  a.animations = [{ id: "m", title: "Motion", src: "before.html", flows: ["f"] }];
+  const b = clone(a);
+  b.animations[0].src = "after.html";
+  assert.equal(diffModels(a, b).empty, false);
+  assert.deepEqual(diffModels(a, b).animations.changed.map((x) => x.id), ["m"]);
+
+  writeFileSync(join(dir, "before.html"), "<p>OLD-MOTION</p>");
+  writeFileSync(join(dir, "after.html"), "<p>NEW-MOTION</p>");
+  writeFileSync(join(dir, "current.json"), JSON.stringify(a));
+  b.nodes[0].meta = "4 replicas";
+  writeFileSync(join(dir, "after.json"), JSON.stringify(b));
+  writeFileSync(join(dir, "change.json"), JSON.stringify({ label: "PR 1" }));
+  const out = join(dir, "page.html");
+  const log = execFileSync(process.execPath, [join(scripts, "build.mjs"), dir, "--out", out], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  assert.equal(log, "");
+  const html = readFileSync(out, "utf8");
+  const block = (id) => JSON.parse(new RegExp(`<script id="${id}" type="application/json">([\\s\\S]*?)</script>`).exec(html)[1]);
+  assert.match(block("model-data").animations[0].html, /OLD-MOTION/);
+  assert.match(block("bp-model-after").animations[0].html, /NEW-MOTION/);
+  assert.match(block("bp-model-marked").animations[0].html, /NEW-MOTION/);
+  assert.match(block("model-data").animations[0].html, /Content-Security-Policy/);
+
+  writeFileSync(join(dir, "after.json"), JSON.stringify({ ...b, animations: [{ id: "m", title: "Motion", src: "gone.html", flows: ["f"] }] }));
+  assert.throws(() => execFileSync(process.execPath, [join(scripts, "build.mjs"), dir, "--out", out], { stdio: "pipe" }));
+});
