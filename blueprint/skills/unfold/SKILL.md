@@ -1,6 +1,6 @@
 ---
 name: unfold
-description: Explain how a software system works as one interactive HTML guide, with an architecture map, step-by-step flows, design decisions and failure modes. Use when asked to explain a system, feature or codebase, onboard someone onto an area, or draw an architecture diagram. Optionally takes a design document to start from.
+description: Explain how a software system works as one interactive HTML guide, with an architecture map, step-by-step flows, design decisions and failure modes. A big system gets an overview page and one linked page per module. Use when asked to explain a system, feature or codebase, onboard someone onto an area, or draw an architecture diagram. Optionally takes a design document to start from.
 argument-hint: "<what to explain> [design doc: path, URL or artifact link] [--depth summary|full] [--out <folder>]"
 ---
 
@@ -18,7 +18,8 @@ Request: `$ARGUMENTS`
 - `references/discovery.md`: where to look in a codebase, by stack. Read it before phase 2.
 - `references/full-depth.md`: how to cover a large design document in full. Read it only at full depth.
 - `scripts/outdir.mjs <slug> [--dir <folder>] [--list]`: decides where the files go and creates the folder.
-- `scripts/build.mjs <model.json> <out.html>`: validates, then renders.
+- `scripts/size.mjs <path>...`: counts the subject's source lines and says whether one page explains it or the guide splits into modules.
+- `scripts/build.mjs <model.json> <out.html>`: validates, then renders. For a guide split into modules, builds every page of it.
 - `scripts/validate.mjs <model.json>`: validates only.
 - `assets/`: the renderer (`template.html`, `layout.js`) and `model.schema.json`.
 
@@ -33,7 +34,8 @@ Work out from the request:
 3. **Design document.** A path, URL or artifact link in the request is the design source. A link to a hosted page you can read with a fetch or artifact tool counts.
 4. **Slug.** The subject in kebab case, for example `photo-uploads`.
 5. **Depth.** `summary` (the default) explains the main parts, flows and decisions. `full` covers everything the design document names. Use `full` when the user passes `--depth full`, asks for "everything", "in depth" or "every decision", or the design document is over about 800 KB (check its size without reading it: `wc -c`, or the line count a read tool reports). For a document of 100 to 800 KB, ask which depth to use, with summary as the default.
-6. **Session title.** `Blueprint: <summary>`, where the summary names the subject in 2 to 6 words, at most 60 characters, for example `Blueprint: Photo uploads and thumbnails`. If you have a tool that sets the session title, call it now with this title, and again if the subject changes after the user answers your questions. Without such a tool, the plugin's hook has already set a title from the request text; don't ask the user to rename the session.
+6. **Layout.** One page, or an overview and one page per module. Once you know the subject's folders (a quick look at the tree is enough), run `node <skill-dir>/scripts/size.mjs <path>...` from the repository, with repo-relative paths. `layout: "single"` (up to 60k source lines, most requests) means one page, as below. `layout: "modules"` means follow "Modules: a big system" below as well. Also split when the user asks for modules, or when the map needs more than 16 nodes at summary depth.
+7. **Session title.** `Blueprint: <summary>`, where the summary names the subject in 2 to 6 words, at most 60 characters, for example `Blueprint: Photo uploads and thumbnails`. If you have a tool that sets the session title, call it now with this title, and again if the subject changes after the user answers your questions. Without such a tool, the plugin's hook has already set a title from the request text; don't ask the user to rename the session.
 
 Ask the user only when the subject or the depth is unclear. Ask at most 3 questions in one message, and offer defaults. In the same message, if the user gave no design document, ask whether one exists: it saves tokens. If you can't ask (non-interactive run), choose the defaults and list them in the final message.
 
@@ -46,7 +48,22 @@ node <skill-dir>/scripts/outdir.mjs <slug> --dir <folder>  # the user named a fo
 
 It prints `dir`, `model`, `page`, `exists` and `from`. Use `--dir` only when the user named a folder ("save it in docs/arch", `--out ~/notes/billing`). Otherwise the script decides, in this order: an existing model for this slug (a refresh), then the `BLUEPRINT_DIR` environment variable, then `.blueprint/<slug>/` at the repo root. The default folder ignores itself in git, so it adds nothing to `git status`. To find an earlier diagram when the user names it loosely ("update the billing one"), run it with `--list`.
 
+For a guide split into modules, the folder is the overview's, and each module's model goes in `modules/<id>/model.json` under it.
+
 If `exists` is true, this is a **refresh**: load the model, find what changed (`git diff <generated.commit>..HEAD -- <the cited files>`), update only what changed, and keep the layout positions.
+
+## Modules: a big system
+
+When phase 0 chose modules, the guide is an overview page and one page per module, linked by a sidebar. Each page is a normal model at the usual summary sizes; the split is what lets a big system keep them. The format is in `references/model-format.md`, under "modules".
+
+1. **Pick the modules.** Start from `largest` in the `size.mjs` output, the deployables and the product areas. A module is a part a reader would learn on its own: a service, a bounded context, or a group of jobs that change together. 2 to 16 of them, each with an id, a title, a one-line summary and its paths. Shared code that every module uses is not a module: it shows as a shared node.
+2. **Ask the user.** Show the modules with their sizes and ask one question: "Explain all N: <titles>?", with "Yes, all N" first and "Leave some out" second. On "Leave some out", ask which to keep, as one multi-select question. If `coarse` is true, first say that each module page will stay high level and offer a narrower subject. If you can't ask, explain all of them and say so in the final message.
+3. **Map how the modules connect, yourself.** Before any module, find what crosses module borders: the calls between modules, the shared stores and tables, the topics one module publishes and another consumes, and the actors and external services. This is the overview model's content, and each module needs it to show its neighbours.
+4. **Write the module models in parallel.** Run one sub-agent per module, at most 6 at once, if your environment has them; otherwise do the modules one at a time. Give each: the module's id, title and paths; the list of all module ids and titles; the shared parts from step 3; the request's audience and depth; and the instruction to follow phases 1 to 3 of this skill for its module only, to write `modules/<id>/model.json`, to link each part of another module with a node that has `"module": "<id>"` instead of explaining it, and to run `validate.mjs` on its model and fix its own `[<id>]` messages, but not to build. Its model is a full model: map, overview, flows, decisions, failures, questions.
+5. **Write the overview model** at the `model` path: the `modules` list, one node per module with `"module": "<id>"`, the shared stores, actors and external services, and 2 to 6 flows that cross modules. Its decisions are about the split and the shared parts; its failures are the ones that reach more than one module. Point questions at a module with `"show": "module:<id>"`.
+6. **Build once** from the overview model in phase 4. It checks and renders every page together, and prefixes each message with the page it comes from.
+
+A **refresh** diffs each module's `paths` since `generated.commit` and updates only the modules that changed, plus the overview when what crosses module borders changed.
 
 ## Phase 1: Read the design document (if given)
 
@@ -117,12 +134,14 @@ Read the model as the audience would. It is done when a reader can answer each o
 - What happens when each external dependency or queue fails?
 - Where in the code do I start?
 
+For a guide split into modules, ask them of each module page, and also: from the overview page, which modules are there, and how do they connect?
+
 Fix the model for each question it can't answer, then build again. At full depth, then run the coverage check in `references/full-depth.md`.
 
 ## Phase 6: Deliver
 
-1. **The page**, as a clickable link to the file: `[index.html](<absolute path of page>)`, using the `page` path from phase 0 exactly. Never only the folder.
-2. **A 3-line summary**: the depth used, the parts, the flows, and anything marked inferred.
+1. **The page**, as a clickable link to the file: `[index.html](<absolute path of page>)`, using the `page` path from phase 0 exactly. Never only the folder. For a guide split into modules, this is the overview page; the sidebar reaches the rest.
+2. **A 3-line summary**: the depth used, the parts, the flows, and anything marked inferred. For modules: the modules, with what each covers.
 3. **Where the files are and why**: the `from` value of phase 0. For the default folder, add one line: the folder is ignored by git; to keep diagrams in a folder that is committed, set `BLUEPRINT_DIR` (for example `"env": {"BLUEPRINT_DIR": "docs/architecture"}` in `.claude/settings.json`) or ask for a folder in the request.
 4. **End with two next steps**, opening the page first:
    - **Open locally** (the primary step): open the page in the user's browser. On a yes, run `open <page>` on macOS, `xdg-open <page>` on Linux or `start "" "<page>"` on Windows. With a tool that opens or previews a local file, use that instead.

@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-10
+
+### Added
+
+- `unfold` splits a big system into modules: an overview page of how the modules connect, and one page per module, linked by a sidebar that shows only when a guide has more than one page. The overview model lists `modules`; each module has its own model at `modules/<id>/model.json`. The build checks and renders every page together, from the overview model or from any module model.
+- `scripts/size.mjs` counts the subject's source lines first. Up to 60k lines, one page explains it; above that, the skill proposes 2 to 16 modules, asks which to explain, and writes the module models in parallel with sub-agents.
+- A node's `module` links it to another module's page: a ↗ mark on the map, a link in its details, and a double click. Questions open a module with `module:<id>`, and Find lists the modules.
+- The checker hints at splitting a model of more than 18 nodes into modules.
+- The example `examples/photo-sharing-modules`: the photo app as an overview and two modules.
+
+### Changed
+
+- The line counter moved from `reconstruct` to `unfold`'s `lib/count.mjs`, so both skills count the same way. `reconstruct` installed as a plain skill now needs `unfold` next to it.
+
 ## [0.8.2] - 2026-12-10
 
 ### Added

@@ -1,0 +1,333 @@
+{
+  "schema": 1,
+  "title": "Photo sharing: the whole platform",
+  "subtitle": "A made-up photo app, split into modules to show how blueprint explains a big system. Every name, file and number here is invented.",
+  "generated": {
+    "date": "2026-01-15",
+    "commit": "0000000example",
+    "basis": "Read from the code, one module at a time",
+    "sources": [
+      {
+        "label": "services/"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "id": "accounts",
+      "title": "Accounts",
+      "summary": "Sign-in, sessions and password resets",
+      "paths": [
+        "services/auth"
+      ]
+    },
+    {
+      "id": "uploads",
+      "title": "Uploads",
+      "summary": "Photo uploads, thumbnails, moderation and cleanup",
+      "paths": [
+        "services/api",
+        "services/worker",
+        "jobs/cleanup"
+      ]
+    }
+  ],
+  "layout": {
+    "gapX": 150
+  },
+  "states": [
+    {
+      "id": "user",
+      "label": "User content and passwords",
+      "color": "red"
+    },
+    {
+      "id": "meta",
+      "label": "Metadata and sessions",
+      "color": "blue"
+    }
+  ],
+  "zones": [
+    {
+      "id": "backend",
+      "label": "Backend · Kubernetes",
+      "col": 1,
+      "row": 0,
+      "rowSpan": 3
+    }
+  ],
+  "overview": {
+    "title": "Two modules that share one database",
+    "text": "The platform has two modules. **Accounts** signs people in and keeps their sessions. **Uploads** takes photos in, makes thumbnails, moderates them and cleans them up.\n\nThe modules don't call each other. They share the Postgres database: uploads reads the sessions that accounts writes. Open a module in the sidebar for its own map and flows.",
+    "points": [
+      "Each module has its own page; this page shows how they connect.",
+      "The modules meet in one place: the sessions table.",
+      "Photo bytes go to object storage, never to Postgres."
+    ],
+    "files": [
+      {
+        "path": "services/auth/routes/signin.ts",
+        "line": 18,
+        "note": "where accounts starts"
+      },
+      {
+        "path": "services/api/routes/uploads.ts",
+        "line": 42,
+        "note": "where uploads starts"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "app",
+      "kind": "actor",
+      "title": "Mobile app",
+      "col": 0,
+      "row": 0,
+      "detail": {
+        "summary": "Signs in through accounts, then uploads and views photos through uploads."
+      }
+    },
+    {
+      "id": "admin",
+      "kind": "ui",
+      "title": "Moderator console",
+      "col": 0,
+      "row": 2,
+      "detail": {
+        "summary": "Staff remove reported photos here.",
+        "files": [
+          {
+            "path": "web/console/src/Reports.tsx",
+            "line": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "accounts",
+      "kind": "service",
+      "eyebrow": "MODULE",
+      "title": "Accounts",
+      "subtitle": "sign in, sessions",
+      "col": 1,
+      "row": 0,
+      "module": "accounts",
+      "detail": {
+        "summary": "The Auth API: checks passwords and makes sessions."
+      }
+    },
+    {
+      "id": "uploads",
+      "kind": "service",
+      "eyebrow": "MODULE",
+      "title": "Uploads",
+      "subtitle": "photos, thumbnails, cleanup",
+      "col": 1,
+      "row": 1,
+      "rowSpan": 2,
+      "module": "uploads",
+      "detail": {
+        "summary": "The Photos API, the thumbnail worker and the cleanup job."
+      }
+    },
+    {
+      "id": "db",
+      "kind": "store",
+      "title": "Postgres",
+      "col": 2,
+      "row": 0,
+      "rowSpan": 2,
+      "detail": {
+        "summary": "One database, shared by both modules.",
+        "files": [
+          {
+            "path": "db/migrations",
+            "note": "the schema"
+          }
+        ]
+      },
+      "tables": [
+        {
+          "id": "sessions",
+          "name": "sessions",
+          "tag": "SHARED",
+          "detail": {
+            "summary": "Written by accounts, read by uploads on every call."
+          }
+        },
+        {
+          "id": "photos",
+          "name": "photos",
+          "detail": {
+            "summary": "One row per photo, owned by uploads."
+          }
+        }
+      ]
+    },
+    {
+      "id": "bucket",
+      "kind": "bucket",
+      "title": "Object storage",
+      "col": 2,
+      "row": 2,
+      "external": true,
+      "detail": {
+        "summary": "Holds the photo bytes and the thumbnails."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "app_accounts",
+      "from": "app",
+      "to": "accounts",
+      "label": "sign in",
+      "state": "user"
+    },
+    {
+      "id": "accounts_sessions",
+      "from": "accounts",
+      "to": "db.sessions",
+      "label": "create session",
+      "state": "meta"
+    },
+    {
+      "id": "app_uploads",
+      "from": "app",
+      "to": "uploads",
+      "label": "upload, view",
+      "state": "meta"
+    },
+    {
+      "id": "uploads_sessions",
+      "from": "uploads",
+      "to": "db.sessions",
+      "label": "check session",
+      "state": "meta"
+    },
+    {
+      "id": "uploads_photos",
+      "from": "uploads",
+      "to": "db.photos",
+      "label": "track photos",
+      "state": "meta"
+    },
+    {
+      "id": "uploads_bucket",
+      "from": "uploads",
+      "to": "bucket",
+      "label": "store bytes",
+      "state": "user"
+    },
+    {
+      "id": "admin_uploads",
+      "from": "admin",
+      "to": "uploads",
+      "label": "remove photo",
+      "state": "meta"
+    }
+  ],
+  "flows": [
+    {
+      "id": "first-upload",
+      "title": "A new user's first upload",
+      "summary": "Across both modules, 3 steps",
+      "steps": [
+        {
+          "title": "Sign in through accounts",
+          "text": "Accounts checks the password and writes a session. The app keeps its token.",
+          "edges": [
+            "app_accounts",
+            "accounts_sessions"
+          ]
+        },
+        {
+          "title": "Upload through uploads",
+          "text": "Uploads checks the token against the sessions table before it does anything else.",
+          "edges": [
+            "app_uploads",
+            "uploads_sessions"
+          ]
+        },
+        {
+          "title": "The photo is stored",
+          "text": "The bytes go to object storage and the photos row tracks them. The uploads module has the full story.",
+          "edges": [
+            "uploads_photos",
+            "uploads_bucket"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "remove",
+      "title": "A moderator removes a photo",
+      "summary": "1 step",
+      "steps": [
+        {
+          "title": "The console calls uploads",
+          "text": "Removal is an uploads concern; accounts isn't involved.",
+          "edges": [
+            "admin_uploads",
+            "uploads_photos"
+          ]
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "shared-db",
+      "title": "One database for both modules",
+      "why": "The session check runs on every call. A read from the same database is cheaper than a call to the Auth API.",
+      "alternatives": [
+        "Uploads calls the Auth API to check each token"
+      ],
+      "cost": "The sessions table is a contract between the modules: a change to it needs both teams.",
+      "nodes": [
+        "accounts",
+        "uploads"
+      ],
+      "tables": [
+        "db.sessions"
+      ],
+      "source": "docs/design/platform.md"
+    }
+  ],
+  "failures": [
+    {
+      "id": "db-down",
+      "title": "Postgres is down",
+      "effect": "Nobody can sign in, and every call to uploads fails its session check.",
+      "recovery": "The managed database fails over to its replica in about a minute.",
+      "nodes": [
+        "db",
+        "accounts",
+        "uploads"
+      ],
+      "edges": [
+        "accounts_sessions",
+        "uploads_sessions"
+      ],
+      "source": "deploy/postgres.tf:20"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How does uploads know who is calling?",
+      "a": "It reads the session that accounts wrote.",
+      "show": "first-upload/2"
+    },
+    {
+      "q": "Why don't the modules call each other?",
+      "a": "A database read is cheaper on every call.",
+      "show": "decision:shared-db"
+    },
+    {
+      "q": "How are thumbnails made?",
+      "a": "The uploads module explains the thumbnail worker.",
+      "show": "module:uploads"
+    }
+  ]
+}

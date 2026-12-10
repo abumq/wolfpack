@@ -1,0 +1,369 @@
+{
+  "schema": 1,
+  "title": "Accounts: how people sign in and stay signed in",
+  "subtitle": "The accounts module of the made-up photo app. Every name, file and number here is invented.",
+  "generated": {
+    "date": "2026-01-15",
+    "commit": "0000000example",
+    "basis": "Read from the code of services/auth",
+    "sources": [
+      {
+        "label": "services/auth"
+      }
+    ]
+  },
+  "layout": {
+    "gapX": 150
+  },
+  "states": [
+    {
+      "id": "secret",
+      "label": "Passwords and tokens",
+      "color": "red"
+    },
+    {
+      "id": "meta",
+      "label": "Accounts and sessions",
+      "color": "blue"
+    },
+    {
+      "id": "control",
+      "label": "Triggers",
+      "color": "gray",
+      "dashed": true
+    }
+  ],
+  "zones": [
+    {
+      "id": "backend",
+      "label": "Backend · Kubernetes",
+      "col": 1,
+      "row": 0,
+      "colSpan": 2,
+      "rowSpan": 2
+    },
+    {
+      "id": "vendors",
+      "label": "Third parties",
+      "col": 1,
+      "row": 2,
+      "style": "dashed"
+    }
+  ],
+  "overview": {
+    "title": "One sign-in, a server-side session, checked on every call",
+    "text": "The Auth API signs people in and hands the app a session token. The session lives in Postgres, so signing out or banning a user takes effect on the next request.\n\nThe Photos API, in the uploads module, checks the token against the same sessions table. It never sees a password.",
+    "points": [
+      "Passwords never leave the Auth API.",
+      "A session is a row in Postgres, not a signed token.",
+      "Every API call checks the session, so a sign-out works at once."
+    ],
+    "files": [
+      {
+        "path": "services/auth/routes/signin.ts",
+        "line": 18,
+        "note": "where a sign-in starts"
+      },
+      {
+        "path": "services/auth/sessions.ts",
+        "line": 9,
+        "note": "how a session is made and checked"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "app",
+      "kind": "actor",
+      "title": "Mobile app",
+      "col": 0,
+      "row": 0,
+      "detail": {
+        "summary": "Keeps the session token in the device keychain and sends it with every call."
+      }
+    },
+    {
+      "id": "auth",
+      "kind": "service",
+      "title": "Auth API",
+      "subtitle": "sign in, sign out, reset",
+      "meta": "3 replicas",
+      "col": 1,
+      "row": 0,
+      "detail": {
+        "summary": "Checks passwords, makes and ends sessions, and sends password reset links.",
+        "facts": [
+          {
+            "label": "Replicas",
+            "value": "3",
+            "source": "deploy/auth.yaml:12"
+          }
+        ],
+        "files": [
+          {
+            "path": "services/auth/routes/signin.ts",
+            "line": 18,
+            "note": "sign-in route"
+          }
+        ],
+        "decisions": [
+          "server-sessions"
+        ]
+      }
+    },
+    {
+      "id": "photos",
+      "kind": "service",
+      "title": "Photos API",
+      "subtitle": "in the uploads module",
+      "col": 1,
+      "row": 1,
+      "module": "uploads",
+      "detail": {
+        "summary": "Checks the session of each call before it does any work. The uploads module explains the rest of what it does."
+      }
+    },
+    {
+      "id": "db",
+      "kind": "store",
+      "title": "Postgres",
+      "col": 2,
+      "row": 0,
+      "rowSpan": 2,
+      "detail": {
+        "summary": "Holds the accounts and the sessions.",
+        "files": [
+          {
+            "path": "db/migrations/0003_sessions.sql",
+            "line": 1
+          }
+        ]
+      },
+      "tables": [
+        {
+          "id": "users",
+          "name": "users",
+          "tag": "PII",
+          "detail": {
+            "summary": "One row per account, with the password hash."
+          },
+          "columns": [
+            {
+              "name": "password_hash",
+              "type": "text",
+              "note": "bcrypt, cost 12"
+            }
+          ]
+        },
+        {
+          "id": "sessions",
+          "name": "sessions",
+          "tag": "30 DAYS",
+          "detail": {
+            "summary": "One row per signed-in device."
+          },
+          "columns": [
+            {
+              "name": "expires_at",
+              "type": "timestamptz",
+              "note": "30 days after the last use"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "email",
+      "kind": "external",
+      "title": "Email provider",
+      "col": 1,
+      "row": 2,
+      "detail": {
+        "summary": "Sends the password reset emails."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "app_auth",
+      "from": "app",
+      "to": "auth",
+      "label": "sign in",
+      "state": "secret",
+      "bidirectional": true,
+      "detail": {
+        "summary": "Email and password over TLS. The reply carries the session token."
+      }
+    },
+    {
+      "id": "auth_users",
+      "from": "auth",
+      "to": "db.users",
+      "label": "check password",
+      "state": "secret"
+    },
+    {
+      "id": "auth_sessions",
+      "from": "auth",
+      "to": "db.sessions",
+      "label": "create session",
+      "state": "meta"
+    },
+    {
+      "id": "app_photos",
+      "from": "app",
+      "to": "photos",
+      "label": "call with token",
+      "state": "meta"
+    },
+    {
+      "id": "photos_sessions",
+      "from": "photos",
+      "to": "db.sessions",
+      "label": "check session",
+      "state": "meta"
+    },
+    {
+      "id": "auth_email",
+      "from": "auth",
+      "to": "email",
+      "label": "send reset link",
+      "state": "control"
+    }
+  ],
+  "flows": [
+    {
+      "id": "signin",
+      "title": "Sign in",
+      "summary": "From password to session, 3 steps",
+      "steps": [
+        {
+          "title": "The app sends the email and password",
+          "text": "The only call that carries a password. It goes to the Auth API and nowhere else.",
+          "edges": [
+            "app_auth"
+          ]
+        },
+        {
+          "title": "The Auth API checks the password",
+          "text": "It compares a bcrypt hash, so a leaked table doesn't leak passwords.",
+          "edges": [
+            "auth_users"
+          ],
+          "files": [
+            {
+              "path": "services/auth/routes/signin.ts",
+              "line": 31
+            }
+          ]
+        },
+        {
+          "title": "It makes a session",
+          "text": "A new sessions row, whose id goes back to the app as the token.",
+          "edges": [
+            "auth_sessions"
+          ],
+          "files": [
+            {
+              "path": "services/auth/sessions.ts",
+              "line": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "call",
+      "title": "A signed-in call",
+      "summary": "How the Photos API knows who calls, 2 steps",
+      "steps": [
+        {
+          "title": "The app sends its token",
+          "text": "Every call to the Photos API carries the session token in a header.",
+          "edges": [
+            "app_photos"
+          ]
+        },
+        {
+          "title": "The Photos API looks the session up",
+          "text": "One indexed read. An ended or expired session fails the call with 401.",
+          "edges": [
+            "photos_sessions"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reset",
+      "title": "Reset a password",
+      "summary": "2 steps",
+      "steps": [
+        {
+          "title": "The app asks for a reset",
+          "text": "The Auth API answers the same whether the email exists or not, so it doesn't reveal accounts.",
+          "edges": [
+            "app_auth"
+          ]
+        },
+        {
+          "title": "The Auth API emails a link",
+          "text": "The link holds a one-time code that expires after an hour.",
+          "edges": [
+            "auth_email"
+          ]
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "server-sessions",
+      "title": "Sessions in Postgres, not signed tokens",
+      "why": "Signing out, or banning a user, has to take effect at once. A signed token stays valid until it expires.",
+      "alternatives": [
+        "Signed tokens (JWT) with a short expiry"
+      ],
+      "cost": "Every API call reads the sessions table.",
+      "nodes": [
+        "auth",
+        "photos"
+      ],
+      "tables": [
+        "db.sessions"
+      ],
+      "source": "services/auth/sessions.ts:3"
+    }
+  ],
+  "failures": [
+    {
+      "id": "email-down",
+      "title": "The email provider is down",
+      "effect": "Reset emails don't arrive. Sign-in still works.",
+      "recovery": "None today. Nothing retries the email; the user asks again.",
+      "nodes": [
+        "email"
+      ],
+      "edges": [
+        "auth_email"
+      ],
+      "source": "services/auth/routes/reset.ts:40"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Does the Photos API see passwords?",
+      "a": "No. It only sees the session token.",
+      "show": "call/1"
+    },
+    {
+      "q": "Why not JWTs?",
+      "a": "A sign-out has to work at once.",
+      "show": "decision:server-sessions"
+    },
+    {
+      "q": "Where do uploads go after the check?",
+      "a": "The uploads module explains it.",
+      "show": "module:uploads"
+    }
+  ]
+}

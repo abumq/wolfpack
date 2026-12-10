@@ -1,4 +1,4 @@
 node_modules/
 .DS_Store
 *.log
-blueprint/examples/*/index.html
+blueprint/examples/**/index.html

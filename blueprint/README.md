@@ -20,7 +20,7 @@ To write the technical design that a coding agent could rebuild an existing syst
 /blueprint:reconstruct the billing service --target portable
 ```
 
-See the made-up example in [`examples/photo-sharing-unfold`](examples/photo-sharing-unfold). Run `npm run example:unfold` to build its `index.html`, `npm run example:preview` for the comparison in [`examples/photo-sharing-preview`](examples/photo-sharing-preview), and `npm run example:reconstruct` for the design in [`examples/photo-sharing-reconstruct`](examples/photo-sharing-reconstruct).
+See the made-up example in [`examples/photo-sharing-unfold`](examples/photo-sharing-unfold), and the same app split into modules in [`examples/photo-sharing-modules`](examples/photo-sharing-modules). Run `npm run example:unfold` and `npm run example:modules` to build their pages, `npm run example:preview` for the comparison in [`examples/photo-sharing-preview`](examples/photo-sharing-preview), and `npm run example:reconstruct` for the design in [`examples/photo-sharing-reconstruct`](examples/photo-sharing-reconstruct).
 
 ## What the page explains
 
@@ -44,6 +44,16 @@ It is also easy to use:
 - **Present mode** (`P`) goes full screen, hides the side panel and shows the step text under the diagram, for walking a room through the system. Leaving it leaves full screen too, unless you were in full screen before. In both modes an Exit button sits next to Map and Sequence. **Play** runs every flow in order.
 - Light and dark themes. Deep links to a step, for example `index.html#upload/3`.
 - **Self-contained.** No network requests, CDNs or web fonts. It works offline and inside sandboxed artifact viewers.
+
+## Big systems: modules
+
+Most subjects fit on one page. For a big one, `unfold` counts the subject's source lines first (`scripts/size.mjs`, the same count `reconstruct` uses). Over 60k lines, it splits the guide into 2 to 16 modules and asks you which to explain:
+
+- an **overview page** of how the modules connect: the modules as parts, what they share, and the flows that cross them;
+- one **page per module**, a full guide of its own, written in parallel by sub-agents;
+- a **sidebar** on every page that links them. A guide with one page has no sidebar.
+
+A part marked ↗ belongs to another module: its details link to that module's page, and a double click opens it. Find searches the modules too. The pages link with relative paths, so keep the folder together when you move or publish it. A refresh updates only the modules whose code changed.
 
 ## Requirements
 
@@ -74,7 +84,7 @@ For you, in every project:
 ```bash
 ln -s "$PWD/wolfpack/blueprint/skills/unfold" ~/.claude/skills/unfold
 ln -s "$PWD/wolfpack/blueprint/skills/preview" ~/.claude/skills/preview   # optional; needs unfold next to it
-ln -s "$PWD/wolfpack/blueprint/skills/reconstruct" ~/.claude/skills/reconstruct   # optional; reads unfold's discovery guide
+ln -s "$PWD/wolfpack/blueprint/skills/reconstruct" ~/.claude/skills/reconstruct   # optional; needs unfold next to it (discovery guide, line counter)
 ```
 
 For one project, shared with your team through git:
@@ -83,7 +93,7 @@ For one project, shared with your team through git:
 mkdir -p .claude/skills && cp -R wolfpack/blueprint/skills/unfold .claude/skills/
 ```
 
-Start a new Claude Code session. As plain skills the commands are `/unfold`, `/preview` and `/reconstruct`. `preview` uses `unfold`'s renderer and references through `../unfold`, so install both side by side.
+Start a new Claude Code session. As plain skills the commands are `/unfold`, `/preview` and `/reconstruct`. `preview` uses `unfold`'s renderer and `reconstruct` uses its line counter, both through `../unfold`, so install them side by side.
 
 ## Use
 
@@ -252,7 +262,7 @@ You can edit `model.json` yourself and rebuild. See [the model format](skills/un
 
 ## Limits
 
-- Best for 6 to 16 components. A whole platform is better as several diagrams, one per area.
+- One page is best for 6 to 16 components. A bigger system splits into modules, each its own page; past about 600k source lines even a module page stays high level, so a narrower subject reads better.
 - The grid placement comes from the agent. If a map looks crowded, ask it to move parts or split the system.
 - File references link to your repository only when the model has `repo.url`, for example a GitHub URL.
 
@@ -262,6 +272,7 @@ You can edit `model.json` yourself and rebuild. See [the model format](skills/un
 cd blueprint
 npm test          # node:test, no dependencies
 npm run example:unfold   # rebuild the example page
+npm run example:modules   # rebuild the example split into modules
 npm run example:preview   # rebuild the example comparison
 npm run example:reconstruct   # rebuild the example design
 npm run validate -- path/to/model.json
@@ -275,7 +286,7 @@ blueprint/
 │   ├── SKILL.md                  # the workflow the agent follows
 │   ├── references/               # model format and discovery guide
 │   ├── assets/                   # template.html, layout.js, model.schema.json
-│   └── scripts/                  # outdir.mjs, build.mjs, validate.mjs, lib/check.mjs
+│   └── scripts/                  # outdir.mjs, size.mjs, build.mjs, validate.mjs, lib/{check,set,count}.mjs
 ├── skills/preview/
 │   ├── SKILL.md                  # the comparison workflow
 │   ├── references/               # the After pass and change.json
@@ -285,8 +296,9 @@ blueprint/
 │   ├── SKILL.md                  # the reverse-engineering workflow
 │   ├── references/               # design format, extraction, fidelity check
 │   ├── assets/                   # template.html
-│   └── scripts/                  # scope.mjs, outdir.mjs, build.mjs, validate.mjs, lib/{scope,check,markdown}.mjs
+│   └── scripts/                  # scope.mjs, outdir.mjs, build.mjs, validate.mjs, lib/{scope,check,markdown}.mjs (counts with unfold's lib/count.mjs)
 ├── examples/photo-sharing-unfold/  # made-up example model
+├── examples/photo-sharing-modules/  # the same app as an overview and two modules
 ├── examples/photo-sharing-preview/  # made-up comparison: current.json, after.json, change.json
 ├── examples/photo-sharing-reconstruct/  # made-up design: design.md and chunks/
 └── tests/

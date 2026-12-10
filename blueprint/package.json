@@ -11,6 +11,7 @@
     "test": "node --test",
     "build:unfold": "node skills/unfold/scripts/build.mjs",
     "example:unfold": "npm run build:unfold examples/photo-sharing-unfold/model.json -- --strict",
+    "example:modules": "npm run build:unfold examples/photo-sharing-modules/model.json -- --strict",
     "build:preview": "node skills/preview/scripts/build.mjs",
     "example:preview": "npm run build:preview examples/photo-sharing-preview -- --strict",
     "validate": "node skills/unfold/scripts/validate.mjs",

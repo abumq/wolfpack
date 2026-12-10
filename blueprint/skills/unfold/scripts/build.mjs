@@ -3,10 +3,16 @@
 // Without <out.html>, writes index.html next to the model.
 // Validates the model, then writes one self-contained HTML file: no network
 // requests, no external fonts or scripts.
+//
+// A guide split into modules (an overview model with "modules", and
+// modules/<id>/model.json for each) builds as a whole, from the overview model
+// or from any module model: one index.html beside each model, with a sidebar
+// that links them. Its pages always go beside their models.
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { ASSETS, checkModel, embedAnimations, loadAnimations, readModel, report } from "./lib/check.mjs";
+import { checkSet, findRoot, loadSet, navFor, pagesOf } from "./lib/set.mjs";
 
 const args = process.argv.slice(2);
 const strict = args.includes("--strict");
@@ -14,6 +20,59 @@ const [modelPath, outArg] = args.filter((a) => !a.startsWith("--"));
 if (!modelPath) {
   console.error("usage: node build.mjs <model.json> [<out.html>] [--strict]");
   process.exit(2);
+}
+
+const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const layoutJs = readFileSync(join(ASSETS, "layout.js"), "utf8");
+const template = readFileSync(join(ASSETS, "template.html"), "utf8");
+
+function render(model, out) {
+  // JSON inside <script> must not contain "</script" or "<!--"; escaping every "<" covers both.
+  const json = JSON.stringify(model).replace(/</g, "\\u003c");
+  const html = template
+    .replace("__TITLE__", () => escHtml(model.title))
+    .replace("__MODEL_JSON__", () => json)
+    .replace("__LAYOUT_JS__", () => layoutJs);
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, html);
+  return html.length;
+}
+
+const fail = () => {
+  console.error("not built: fix the errors above");
+  process.exit(1);
+};
+
+let rootPath;
+try {
+  rootPath = findRoot(modelPath);
+} catch {
+  rootPath = null;
+}
+
+if (rootPath) {
+  let set;
+  try {
+    set = loadSet(rootPath);
+  } catch (e) {
+    console.error(`error: ${e.message}`);
+    process.exit(1);
+  }
+  if (outArg && resolve(outArg) !== join(set.dir, "index.html")) {
+    console.error(`error: a guide split into modules builds beside its models; leave out <out.html>, or copy the whole folder ${set.dir}`);
+    process.exit(2);
+  }
+  const result = checkSet(set);
+  report(result);
+  if (result.errors.length || (strict && result.warnings.length)) fail();
+  const pages = pagesOf(set);
+  let total = 0;
+  for (const { page, file } of pages) {
+    const anims = loadAnimations(page.model, dirname(page.path));
+    total += render({ ...embedAnimations(page.model, anims.html), nav: navFor(set, page, file) }, file);
+  }
+  console.error(`built ${pages.length} pages (${Math.round(total / 1024)} KB): ${pages[0].file} and modules/<id>/index.html for ${set.modules.map((m) => m.id).join(", ")}`);
+  process.exit(0);
 }
 
 let model;
@@ -28,23 +87,8 @@ const anims = loadAnimations(model, dirname(modelPath));
 result.errors.push(...anims.errors);
 result.warnings.push(...anims.warnings);
 report(result);
-if (result.errors.length || (strict && result.warnings.length)) {
-  console.error("not built: fix the errors above");
-  process.exit(1);
-}
-
-const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-// JSON inside <script> must not contain "</script" or "<!--"; escaping every "<" covers both.
-const json = JSON.stringify(embedAnimations(model, anims.html)).replace(/</g, "\\u003c");
-const layoutJs = readFileSync(join(ASSETS, "layout.js"), "utf8");
-const template = readFileSync(join(ASSETS, "template.html"), "utf8");
-
-const html = template
-  .replace("__TITLE__", () => escHtml(model.title))
-  .replace("__MODEL_JSON__", () => json)
-  .replace("__LAYOUT_JS__", () => layoutJs);
+if (result.errors.length || (strict && result.warnings.length)) fail();
 
 const out = resolve(outArg ?? join(dirname(modelPath), "index.html"));
-mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, html);
-console.error(`built ${out} (${Math.round(html.length / 1024)} KB)`);
+const size = render(embedAnimations(model, anims.html), out);
+console.error(`built ${out} (${Math.round(size / 1024)} KB)`);

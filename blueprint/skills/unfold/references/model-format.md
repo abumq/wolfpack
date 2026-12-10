@@ -18,6 +18,7 @@ Text fields support a small markdown subset: `` `code` ``, `**bold**`, `[label](
 | `states` | no | Edge colours, see below. Default: data (blue) and control (gray, dashed). |
 | `zones` | no | Background groups, see below. |
 | `overview` | no | `{title, text, points, files, tab}` for the first tab, see below. `false` removes the overview tab. |
+| `modules` | no | Only in the overview model of a guide split into modules, see below. |
 | `nodes` | yes | Components, see below. |
 | `edges` | no | Connections, see below. |
 | `flows` | no | Walkthroughs, see below. |
@@ -106,6 +107,7 @@ A zone draws behind the cells it covers. Use `"style": "dashed"` for managed or 
 - `external: true`: dashed outline, for anything outside the system.
 - `inferred: true`: amber "?" marker and a "not verified" note in the panel.
 - `badges`: small pills shown when the user turns on the badges toggle. Use them for one cross-cutting concern, such as where auth checks happen.
+- `module`: only in a guide split into modules. The id of another module that this node stands for (in the overview) or that explains it (in a module). The node gets a ↗ mark, its panel links to that module's page, and a double click opens it. Such a node needs no `files`: its module cites them.
 
 ### detail
 
@@ -224,7 +226,7 @@ How a status column changes. State tones: `info`, `ok`, `warn`, `muted`. `by` is
   "show": "upload/6" }
 ```
 
-3 to 6 questions a newcomer asks, shown on the overview. `show` opens the answer on the page: a flow id, `flow/step` (from 1), or `node:<id>`, `table:<node>.<table>`, `edge:<id>`, `decision:<id>`, `failure:<id>` or `anim:<id>`.
+3 to 6 questions a newcomer asks, shown on the overview. `show` opens the answer on the page: a flow id, `flow/step` (from 1), or `node:<id>`, `table:<node>.<table>`, `edge:<id>`, `decision:<id>`, `failure:<id>`, `anim:<id>`, or `module:<id>` in a guide split into modules, which opens that module's page.
 
 ## animations
 
@@ -258,3 +260,36 @@ Most models have none. Add one only when a scenario is about movement over time 
 ```
 
 `yes` shows a tick, `no` shows a dash, anything else shows as text.
+
+## modules
+
+A guide to a big system splits into modules: an overview page of how the modules fit together, and one page per module. Each page is a normal model. A sidebar on every page links them; a guide with one model has no sidebar.
+
+```
+<guide folder>/
+  model.json                 the overview model, with "modules"
+  index.html
+  modules/
+    billing/model.json       one model per module, a full model of its own
+    billing/index.html
+    search/model.json
+    search/index.html
+```
+
+The overview model lists the modules:
+
+```json
+"modules": [
+  { "id": "billing", "title": "Billing", "summary": "Usage to invoices to payments", "paths": ["services/billing"] },
+  { "id": "search", "title": "Search", "summary": "Indexing and queries", "paths": ["services/search", "jobs/reindex"] }
+]
+```
+
+- `id`: kebab case, the folder name under `modules/`. 2 to 16 modules.
+- `summary`: one line, shown in the sidebar.
+- `paths`: the repo-relative paths of the module's code. A refresh diffs them to find the modules that changed.
+
+The overview model's nodes are the modules, with `"module": "<id>"`, plus what they share: the actors, the shared stores and the external services. Its flows are the scenarios that cross modules; each module's own flows go in its model. A module model has no `modules` of its own, and links to another module with a node's `module` or a `module:<id>` target.
+
+Build from the overview model, or from any module model: the build checks and renders every model of the guide together. Messages from a module start with `[<id>]`. The pages go beside their models, so the links between them hold; move or publish the whole folder.
+

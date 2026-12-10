@@ -53,7 +53,35 @@ function walkStrings(value, path, out) {
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 
-export function checkModel(model) {
+export const MODULES_MIN = 2;
+export const MODULES_MAX = 16;
+// A model with more nodes than this, and no modules, gets a hint to split.
+const SPLIT_HINT_NODES = 18;
+
+// Checks the modules list of an overview model. Returns the module ids.
+function checkModules(model, err) {
+  const ids = new Set();
+  if (model.modules === undefined) return ids;
+  if (!Array.isArray(model.modules)) { err("modules must be an array"); return ids; }
+  if (model.modules.length < MODULES_MIN) err(`modules has ${model.modules.length} item(s); a guide split into modules needs at least ${MODULES_MIN}`);
+  if (model.modules.length > MODULES_MAX) err(`modules has ${model.modules.length} items, more than ${MODULES_MAX}: merge small modules, or narrow the subject`);
+  model.modules.forEach((m, i) => {
+    const at = `modules[${i}]`;
+    if (!m || typeof m !== "object") return err(`${at} must be an object`);
+    if (!m.id || !MODULE_ID.test(m.id)) return err(`${at}.id "${m && m.id}" must be kebab case (it is the folder name under modules/)`);
+    if (ids.has(m.id)) err(`duplicate module id "${m.id}"`);
+    ids.add(m.id);
+    if (!m.title || typeof m.title !== "string") err(`module "${m.id}" needs a title`);
+    if (m.paths !== undefined && (!Array.isArray(m.paths) || m.paths.some((p) => typeof p !== "string"))) err(`module "${m.id}": paths must be a list of repo-relative paths`);
+  });
+  return ids;
+}
+export const MODULE_ID = /^[a-z0-9][a-z0-9-]*$/;
+
+// ctx.modules: the module ids of the set this model belongs to, so that
+// "module" fields and "module:<id>" targets can be checked. Without it, the
+// model's own modules list is used (an overview model checked on its own).
+export function checkModel(model, ctx = {}) {
   const errors = [];
   const warnings = [];
   const hints = [];
@@ -67,6 +95,10 @@ export function checkModel(model) {
   if (model.schema !== undefined && model.schema !== 1) warn(`schema is ${model.schema}; this renderer knows schema 1`);
   if (!model.title || typeof model.title !== "string") err("title is required");
   if (!Array.isArray(model.nodes) || model.nodes.length === 0) err("nodes must be a non-empty array");
+
+  const ownModules = checkModules(model, err);
+  const moduleIds = ctx.modules ? new Set(ctx.modules) : ownModules;
+  const moduleOk = (id) => moduleIds.has(id) && id !== ctx.current;
 
   const nodes = arr(model.nodes);
   const edges = arr(model.edges);
@@ -85,8 +117,11 @@ export function checkModel(model) {
     if (n.kind && !KINDS.has(n.kind)) warn(`node "${n.id}": unknown kind "${n.kind}"; known: ${[...KINDS].join(", ")}`);
     for (const k of ["col", "row"]) if (!Number.isInteger(n[k]) || n[k] < 0) err(`node "${n.id}": ${k} must be an integer >= 0`);
     for (const k of ["colSpan", "rowSpan"]) if (n[k] !== undefined && (!Number.isInteger(n[k]) || n[k] < 1)) err(`node "${n.id}": ${k} must be an integer >= 1`);
+    if (n.module !== undefined) {
+      if (typeof n.module !== "string" || !moduleOk(n.module)) err(`node "${n.id}": module "${n.module}" is not ${moduleIds.size ? "another module of this guide" : "a module: only a guide split into modules links nodes to modules"}`);
+    }
     if (!n.detail || !n.detail.summary) warn(`node "${n.id}" has no detail.summary; clicking it shows little`);
-    if (n.detail && (!n.detail.files || !n.detail.files.length) && !n.inferred && !n.external && n.kind !== "external" && n.kind !== "actor") {
+    if (n.detail && (!n.detail.files || !n.detail.files.length) && !n.inferred && !n.external && !n.module && n.kind !== "external" && n.kind !== "actor") {
       warn(`node "${n.id}" cites no files and is not marked inferred`);
     }
     const seen = new Set();
@@ -258,6 +293,7 @@ export function checkModel(model) {
       if (kind === "decision") return decisionIds.has(id);
       if (kind === "failure") return failureIds.has(id);
       if (kind === "anim") return animIds.has(id);
+      if (kind === "module") return moduleOk(id);
       return false;
     }
     const [flow, step] = t.split("/");
@@ -294,7 +330,7 @@ export function checkModel(model) {
   arr(model.questions).forEach((q, i) => {
     const at = `questions[${i}]`;
     if (!q || !q.q || !q.a) return err(`${at} needs q and a`);
-    if (q.show !== undefined && !targetOk(q.show)) err(`${at}: show "${q.show}" is not a flow, flow/step, or node:, table:, edge:, decision:, failure: or anim: target`);
+    if (q.show !== undefined && !targetOk(q.show)) err(`${at}: show "${q.show}" is not a flow, flow/step, or node:, table:, edge:, decision:, failure:, anim: or module: target`);
   });
 
   if (model.access) {
@@ -321,6 +357,7 @@ export function checkModel(model) {
   const touched = new Set(usedNodes);
   edges.forEach((e) => { if (e && typeof e.from === "string" && typeof e.to === "string") { touched.add(e.from.split(".")[0]); touched.add(e.to.split(".")[0]); } });
   nodes.forEach((n) => { if (n && n.id && !touched.has(n.id)) hint(`node "${n.id}" has no edges and is in no flow; connect it or remove it`); });
+  if (!moduleIds.size && nodes.length > SPLIT_HINT_NODES) hint(`${nodes.length} nodes; at summary depth, a system this big reads better split into modules (see "Modules" in SKILL.md)`);
 
   let layout = null;
   if (!errors.length) {

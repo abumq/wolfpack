@@ -27,4 +27,4 @@ jobs:
       - name: Test
         run: npm test
       - name: Build the examples with no warnings
-        run: npm run example:unfold && npm run example:preview && npm run example:reconstruct
+        run: npm run example:unfold && npm run example:modules && npm run example:preview && npm run example:reconstruct

@@ -188,6 +188,41 @@
         }
       ]
     },
+    "modules": {
+      "type": "array",
+      "description": "Only in the overview model of a guide split into modules: the modules, each with its own model at modules/<id>/model.json. The build makes one page per model and a sidebar that links them.",
+      "minItems": 2,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "Kebab case: the folder name under modules/."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "description": "One line, shown in the sidebar."
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Repo-relative paths of the module's code, for a refresh."
+          }
+        }
+      }
+    },
     "nodes": {
       "type": "array",
       "minItems": 1,
@@ -225,8 +260,16 @@
           "ref": {
             "description": "The design document's id for this decision, for example D17; or a list whose first item is its own id and the rest are ids folded into it.",
             "oneOf": [
-              { "type": "string" },
-              { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
             ]
           },
           "why": {
@@ -413,7 +456,7 @@
           },
           "show": {
             "type": "string",
-            "description": "A flow id, flow/step (1-based), or node:, table:, edge:, decision:, failure: or anim: followed by an id."
+            "description": "A flow id, flow/step (1-based), or node:, table:, edge:, decision:, failure:, anim: or module: followed by an id."
           }
         }
       }
@@ -814,6 +857,10 @@
         },
         "rowSpan": {
           "$ref": "#/$defs/span"
+        },
+        "module": {
+          "type": "string",
+          "description": "In a guide split into modules: the id of another module this node stands for, or that explains it. The page links to that module's page."
         },
         "external": {
           "type": "boolean"

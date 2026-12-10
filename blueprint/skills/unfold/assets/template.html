@@ -301,9 +301,28 @@ body.present .grid.fs .caption{max-height:30vh;overflow-y:auto}
 .sq-note text{font:italic 11px var(--font);fill:var(--muted)}
 @media (prefers-reduced-motion: reduce){.node,.edge,.tbl rect,.sq-msg{transition:none}}
 @media print{.transport,.ptabs,.boardbar .seg,.icon-btn,.zoomctl{display:none}.panel{position:static;max-height:none}}
+/* modules: a sidebar that links the pages of a guide split into modules */
+.modnav{position:fixed;top:0;left:0;bottom:0;width:240px;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:16px 10px 24px;z-index:40}
+body.has-nav{padding-left:240px}
+.modnav .eyebrow{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 8px 6px}
+.modnav a{display:block;padding:6px 8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:13px;line-height:1.3}
+.modnav a small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:11.5px;margin-top:2px}
+.modnav a:hover{background:var(--soft)}
+.modnav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.modnav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.modnav a[aria-current="page"] small{color:var(--accent);font-weight:400}
+.modnav .home{font-weight:600}
+.modlink{display:inline-block;margin:2px 0 10px;font:600 13px var(--font);color:var(--accent);text-decoration:none}
+.modlink:hover{text-decoration:underline}
+.node .modmark{font:600 12px var(--font);fill:var(--accent)}
+@media (max-width:900px){body.has-nav{padding-left:0}.modnav{position:static;width:auto;display:flex;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}.modnav .eyebrow,.modnav a small{display:none}.modnav a{white-space:nowrap}}
+body.present.has-nav{padding-left:0}
+body.present .modnav{display:none}
+@media print{body.has-nav{padding-left:0}.modnav{display:none}}
 </style>
 </head>
 <body>
+<nav class="modnav" id="modnav" aria-label="Modules" hidden></nav>
 <div class="wrap">
   <header>
     <div>
@@ -358,7 +377,7 @@ body.present .grid.fs .caption{max-height:30vh;overflow-y:auto}
       <div class="pbody" id="pbody" aria-live="polite"></div>
     </aside>
   </div>
-  <footer>Keys: &larr; &rarr; step &middot; Space play &middot; 1&ndash;9 flows &middot; S sequence &middot; A animation &middot; / find &middot; + &minus; 0 zoom &middot; F full screen &middot; P present &middot; Esc close. Built with <a href="https://github.com/abumq/wolfpack/tree/master/blueprint" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">blueprint</a>.</footer>
+  <footer>Keys: &larr; &rarr; step &middot; Space play &middot; 1&ndash;9 flows &middot; S sequence &middot; A animation &middot; / find &middot; + &minus; 0 zoom &middot; F full screen &middot; P present &middot; Esc close.<span id="modkeys" hidden> &middot; Double-click a part marked &#x2197; to open its module.</span> Built with <a href="https://github.com/abumq/wolfpack/tree/master/blueprint" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">blueprint</a>.</footer>
 </div>
 <div class="tip" id="tip" role="tooltip"></div>
 <script id="model-data" type="application/json">__MODEL_JSON__</script>
@@ -489,6 +508,22 @@ $("subtitle").textContent = M.subtitle || "";
 const g0 = M.generated || {};
 $("genmeta").textContent = [g0.date, g0.commit ? "@ " + String(g0.commit).slice(0, 10) : ""].filter(Boolean).join(" ");
 
+/* ---------- modules ---------- */
+// The build adds M.nav to each page of a guide split into modules. A page without it has no sidebar.
+const NAV = M.nav && Array.isArray(M.nav.modules) && M.nav.modules.length ? M.nav : null;
+const MODS = {}; if (NAV) NAV.modules.forEach((m) => { if (m && m.id) MODS[m.id] = m; });
+if (NAV) {
+  const cur = (id) => (NAV.current === id ? ' aria-current="page"' : "");
+  const nav = $("modnav");
+  nav.innerHTML = `<a class="home" href="${esc(NAV.root.href)}"${cur(null)}>${esc(NAV.root.title)}<small>Overview of all modules</small></a>`
+    + `<p class="eyebrow">Modules · ${NAV.modules.length}</p>`
+    + NAV.modules.map((m) => `<a href="${esc(m.href)}"${cur(m.id)} title="${esc(m.summary)}">${esc(m.title)}${m.summary ? `<small>${esc(m.summary)}</small>` : ""}</a>`).join("");
+  nav.hidden = false;
+  document.body.classList.add("has-nav");
+}
+if (NAV) $("modkeys").hidden = false;
+const moduleLink = (id) => (MODS[id] ? `<a class="modlink" href="${esc(MODS[id].href)}">Open the ${esc(MODS[id].title)} module &rarr;</a>` : "");
+
 /* ---------- map ---------- */
 function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
 function txt(parent, x, y, cls, s, anchor) { const t = el("text", {x, y, class: cls}, parent); if (anchor) t.setAttribute("text-anchor", anchor); t.textContent = s; return t; }
@@ -568,6 +603,10 @@ Object.values(NODES).forEach((n) => {
     if (n.subtitle && yy < r.y + r.h - 6) { txt(g, r.x + 12, yy, "s", fit(n.subtitle, inner, 5.9)); yy += 15; }
     if (n.meta && yy < r.y + r.h - 6) { txt(g, r.x + 12, yy, "m", fit(n.meta, inner, 6.3)); yy += 15; }
     (n.lines || []).forEach((s) => { if (yy < r.y + r.h - 6) { txt(g, r.x + 12, yy, "m", fit("· " + s, inner, 6.3)); yy += 14; } });
+  }
+  if (MODS[n.module]) {
+    txt(g, r.x + r.w - 10, r.y + r.h - 9, "modmark", "\u2197", "end");
+    g.setAttribute("data-module", n.module);
   }
   if (n.inferred) {
     const u = el("g", {class: "unv"}, g);
@@ -1161,6 +1200,7 @@ function focusView() {
   }
   h += `<p class="eyebrow">${esc(kindLabel(n))}</p><h2>${esc(n.title || n.id)}</h2>`;
   if (n.subtitle) h += `<p class="subt">${esc(n.subtitle)}</p>`;
+  h += moduleLink(n.module);
   if (n.inferred) h += UNVERIFIED;
   h += detailHtml(n.detail);
   if (n.tables && n.tables.length) h += "<h3>Tables</h3><div class='chips'>" + n.tables.map((t) => `<button class="chip" data-open="table:${esc(n.id)}.${esc(t.id)}">${esc(t.name || t.id)}</button>`).join("") + "</div>";
@@ -1183,6 +1223,7 @@ const INDEX = [];
   arr(M.questions).forEach((q) => add("Question", q.q, q.show || "", q.a, firstSentence(q.a, 90)));
   arr(M.glossary).forEach((g) => add("Term", g.term, "ref", g.meaning, firstSentence(g.meaning, 90)));
   arr(M.numbers).forEach((x) => add("Number", x.label, "ref", [x.value, x.why].join(" "), String(x.value || "")));
+  Object.values(MODS).forEach((m) => add("Module", m.title, "module:" + m.id, m.summary, m.summary));
 })();
 function resultsHtml() {
   const q = query.trim().toLowerCase();
@@ -1462,6 +1503,7 @@ function open(kind, id, fromSeq) {
 function showTarget(t) {
   if (!t) return;
   if (t === "ref") { showPanel("ref"); return; }
+  if (t.startsWith("module:")) { const m = MODS[t.slice(7)]; if (m) location.href = m.href; return; }
   if (t.startsWith("anim:")) {
     const a = ANIMS[t.slice(5)]; if (!a) return;
     const i = FLOWS.findIndex((f) => ANIM_FOR[f.id] === a); if (i < 0) return;
@@ -1483,6 +1525,8 @@ gNodes.addEventListener("keydown", (ev) => {
   ev.preventDefault(); ev.stopPropagation(); open("node", g.dataset.id);
 });
 gEdges.addEventListener("click", (ev) => { const g = ev.target.closest(".edge"); if (g) open("edge", g.dataset.id); });
+// A double click on a node that stands for a module opens that module's page.
+gNodes.addEventListener("dblclick", (ev) => { const g = ev.target.closest(".node[data-module]"); if (g) showTarget("module:" + g.dataset.module); });
 function onPanelClick(ev) {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.open) { const i = b.dataset.open.indexOf(":"); open(b.dataset.open.slice(0, i), b.dataset.open.slice(i + 1)); }
