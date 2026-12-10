@@ -109,3 +109,4 @@ Run phase 0 again. With the same baseline commit, `reuse` is `"self"` and only t
 - **Don't edit unfold.** Use its scripts and references as they are.
 - **Never touch the user's checkout.** Read the baseline and the head from worktrees; don't switch branches, stash or reset.
 - **Same content rules as unfold:** accuracy first, no secrets, edit the models not the HTML, use the scripts for the folder.
+- **Leave `runs` in `change.json` alone.** The plugin's hook writes what each run used there; keep it when you rewrite the file.

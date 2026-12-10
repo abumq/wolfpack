@@ -155,4 +155,5 @@ Fix the model for each question it can't answer, then build again. At full depth
 - **No secrets.** Never put credentials, tokens, keys, connection strings, customer data or personal data in the model, even if they are in the code. Names of environment variables are fine; values are not.
 - **Edit the model, not the HTML.** Hand edits to the page are lost on the next build.
 - **Keep the model readable.** It's the source the user reviews, and maybe commits.
+- **Leave `generated.runs` alone.** The plugin's hook writes it after each turn that builds; on a refresh, keep the earlier entries.
 - **Don't choose the folder yourself.** Use `scripts/outdir.mjs`, so that every run follows the user's setting.

@@ -12,7 +12,7 @@ Text fields support a small markdown subset: `` `code` ``, `**bold**`, `[label](
 | `title` | yes | Page heading, for example "Billing: how invoices get made". |
 | `tag` | no | Short eyebrow before the title, for example a ticket key or "DRAFT". |
 | `subtitle` | no | One sentence under the title. |
-| `generated` | no | Provenance: `date`, `commit`, `branch`, `basis` (how you built it), `sources` (list of strings or `{label, url}`). |
+| `generated` | no | Provenance: `date`, `commit`, `branch`, `basis` (how you built it), `sources` (list of strings or `{label, url}`). `runs` is written by the plugin, see below. |
 | `repo` | no | `{url, ref}` turns file references into links (GitHub-style `/blob/<ref>/<path>#L<line>`). For other hosts give `fileUrl` with `{ref}`, `{path}` and `{line}` placeholders. |
 | `layout` | no | Grid overrides: `cellW` (200), `cellH` (88), `gapX` (88), `gapY` (56), `pad` (48). Raise `gapX` if many labels sit in vertical gutters. |
 | `states` | no | Edge colours, see below. Default: data (blue) and control (gray, dashed). |
@@ -292,4 +292,22 @@ The overview model lists the modules:
 The overview model's nodes are the modules, with `"module": "<id>"`, plus what they share: the actors, the shared stores and the external services. Its flows are the scenarios that cross modules; each module's own flows go in its model. A module model has no `modules` of its own, and links to another module with a node's `module` or a `module:<id>` target.
 
 Build from the overview model, or from any module model: the build checks and renders every model of the guide together. Messages from a module start with `[<id>]`. The pages go beside their models, so the links between them hold; move or publish the whole folder.
+
+## generated.runs
+
+The plugin's Stop hook writes this; don't write it yourself. At the end of each turn that built the model, it records what the unfold run used, counted from Claude Code's transcripts: from the `/blueprint:unfold` command (or the Skill call) to the end of that turn, sub-agents included. The page doesn't show it.
+
+```json
+"runs": [{
+  "id": "4f1c…", "started": "2026-12-10T10:00:00Z", "ended": "2026-12-10T10:24:00Z",
+  "models": { "claude-opus-5-5": { "requests": 70, "input": 148, "output": 80013, "cacheWrite5m": 0, "cacheWrite1h": 249137, "cacheRead": 12538462 } },
+  "subagents": 0, "costUsd": 6.1, "prices": "2026-11"
+}]
+```
+
+- Each run keeps one entry: a run that builds several times updates it. A refresh is a new run and a new entry.
+- `costUsd` is an estimate at the API list prices in `assets/prices.json`, named by `prices`. Subscription plans don't bill per token, and Bedrock and Vertex AI price differently. A model the table doesn't know is listed in `unpriced` and left out of the cost.
+- In a guide split into modules, the overview model gets the whole run, with each module's share in `modules`. Each module model gets its own share, from the sub-agent that wrote it, with `"share": "module"`.
+- A `preview` run records in `runs` of its `change.json` instead, in the same shape, and leaves `current.json` and `after.json` alone.
+- Set `BLUEPRINT_NO_USAGE=1` to turn it off. Installed as a plain skill, without the plugin's hooks, nothing is recorded.
 

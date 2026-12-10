@@ -57,6 +57,88 @@
               }
             ]
           }
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "What one unfold run used, written by the plugin's Stop hook. Not shown on the page.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The transcript entry that started the run."
+              },
+              "started": {
+                "type": "string"
+              },
+              "ended": {
+                "type": "string"
+              },
+              "models": {
+                "type": "object",
+                "description": "Tokens by model id; fast mode adds \" (fast)\" to the id.",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "input": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "output": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "cacheWrite5m": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "cacheWrite1h": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "cacheRead": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "subagents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "costUsd": {
+                "type": "number",
+                "description": "Estimated at API list prices; subscription plans don't bill per token."
+              },
+              "prices": {
+                "type": "string",
+                "description": "The id of the price table used, from assets/prices.json."
+              },
+              "unpriced": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Models without a price, left out of costUsd."
+              },
+              "modules": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "description": "On an overview model: each module's share of costUsd."
+              },
+              "share": {
+                "const": "module",
+                "description": "On a module model: this entry is the module's share of the run."
+              }
+            }
+          }
         }
       }
     },

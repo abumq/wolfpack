@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-12-10
+
+### Added
+
+- The plugin records what each `unfold` and `preview` run used in `generated.runs` of the models it built: tokens by model, the sub-agents, and an estimated cost at API list prices (`assets/prices.json`). A Stop hook counts it from Claude Code's transcripts at the end of each turn that built a model. A guide split into modules gets the total on its overview and each module's share on its own model. The page doesn't show it yet. A `preview` run records it in `runs` of the comparison's `change.json`. `BLUEPRINT_NO_USAGE=1` turns it off.
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

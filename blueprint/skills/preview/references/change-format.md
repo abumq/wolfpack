@@ -40,6 +40,7 @@
 | `summary` | 1 or 2 sentences: what the change does to the system, not to the code. Shown first in the marked overview. |
 | `points` | 2 to 4 things a reviewer must know. Shown as the overview's key points. |
 | `files` | The relevant files you used. `unrelatedFiles`: how many changed files you skipped. |
+| `runs` | Written by the plugin's Stop hook, not by you: what each preview run used, in the same shape as unfold's `generated.runs` (see `../unfold/references/model-format.md`). Keep it when you rewrite `change.json`. |
 
 All fields are optional; the build checks their types.
 

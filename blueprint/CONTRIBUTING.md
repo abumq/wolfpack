@@ -9,6 +9,7 @@ You need Node 18 or later. There are no dependencies to install.
 ```bash
 npm test          # run the tests
 npm run example:unfold    # rebuild examples/photo-sharing-unfold/index.html
+npm run example:modules   # rebuild examples/photo-sharing-modules (an overview and two module pages)
 npm run example:preview   # rebuild examples/photo-sharing-preview/index.html
 npm run example:reconstruct   # rebuild examples/photo-sharing-reconstruct/index.html
 ```
@@ -21,10 +22,11 @@ npm run example:reconstruct   # rebuild examples/photo-sharing-reconstruct/index
 | `skills/unfold/references/` | The model format and the discovery guide, read on demand. |
 | `skills/unfold/assets/layout.js` | Grid layout and edge routing, shared by the page and the validator. |
 | `skills/unfold/assets/template.html` | The page: styles, rendering, controls and animation. |
-| `hooks/` | `hooks.json` and the hook that sets the session title (`session-title.mjs`, with the logic in `title.mjs`). |
-| `skills/unfold/scripts/` | `outdir.mjs`, `build.mjs`, `validate.mjs` and the checks in `lib/check.mjs`. |
+| `hooks/` | `hooks.json`, the hook that sets the session title (`session-title.mjs`, with the logic in `title.mjs`), and the Stop hook that records what a run used (`record-usage.mjs`). |
+| `skills/unfold/scripts/` | `outdir.mjs`, `size.mjs`, `build.mjs`, `validate.mjs`; the checks in `lib/check.mjs`, guides split into modules in `lib/set.mjs`, the line counter in `lib/count.mjs` (shared with reconstruct), and the transcript usage counter in `lib/usage.mjs`. |
+| `skills/unfold/assets/prices.json` | API list prices for the cost estimate. Update it, and its `id`, when prices change. |
 | `skills/preview/` | The comparison skill: `SKILL.md`, its references, the overlay in `assets/`, and `resolve.mjs`, `worktree.mjs`, `outdir.mjs`, `build.mjs` with the comparison in `lib/diff.mjs` and the marked view in `lib/mark.mjs`. It uses unfold's renderer and checker unchanged. |
-| `skills/reconstruct/` | The reverse-engineering skill: `SKILL.md`, its references (design format, extraction, fidelity check), the page template in `assets/`, and `scope.mjs`, `outdir.mjs`, `build.mjs`, `validate.mjs` with the sizing in `lib/scope.mjs`, the checks in `lib/check.mjs` and a small Markdown renderer in `lib/markdown.mjs`. |
+| `skills/reconstruct/` | The reverse-engineering skill: `SKILL.md`, its references (design format, extraction, fidelity check), the page template in `assets/`, and `scope.mjs`, `outdir.mjs`, `build.mjs`, `validate.mjs` with the sizing in `lib/scope.mjs` (counting with unfold's `lib/count.mjs`), the checks in `lib/check.mjs` and a small Markdown renderer in `lib/markdown.mjs`. |
 | `examples/` | Made-up models and designs. Keep them free of real company or product names. |
 | `tests/` | `node:test` tests. |
 

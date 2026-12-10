@@ -1,5 +1,5 @@
 {
-  "description": "Sets the session title to \"Blueprint: <summary of the request>\" when a prompt runs /blueprint:unfold, \"Blueprint preview: <summary> vs <change>\" for /blueprint:preview, or \"Blueprint reconstruct: <summary>\" for /blueprint:reconstruct.",
+  "description": "Sets the session title to \"Blueprint: <summary of the request>\" when a prompt runs /blueprint:unfold, \"Blueprint preview: <summary> vs <change>\" for /blueprint:preview, or \"Blueprint reconstruct: <summary>\" for /blueprint:reconstruct. A Stop hook records what each unfold or preview run used (tokens by model, sub-agents, estimated cost): in generated.runs of the models an unfold run built, or in runs of a comparison's change.json.",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -8,6 +8,17 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-title.mjs\"",
             "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/record-usage.mjs\"",
+            "timeout": 30
           }
         ]
       }
