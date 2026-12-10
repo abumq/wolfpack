@@ -61,21 +61,6 @@ It is also easy to use:
 
 The commands are `/blueprint:unfold`, `/blueprint:preview` and `/blueprint:reconstruct`. Claude also picks them on its own when you ask it to explain or diagram a system, what a change does to one, or to reverse-engineer one for a rebuild.
 
-### From a local folder
-
-To install from a clone, or to try your own changes, give the marketplace a local path in place of `abumq/wolfpack`:
-
-```text
-/plugin marketplace add ~/path/to/wolfpack
-/plugin install blueprint@wolfpack
-```
-
-To load the plugin for one session only, without installing it:
-
-```bash
-claude --plugin-dir ~/path/to/wolfpack/blueprint
-```
-
 ### As a plain skill
 
 Clone the repository and copy or symlink the skill folder into your skills directory:
