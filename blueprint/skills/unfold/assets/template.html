@@ -63,7 +63,9 @@ svg#seq{display:block;width:100%;height:auto;margin:0 auto}
 .board.seq svg#diagram,.board:not(.seq) svg#seq,.board.seq .zoomctl > :not(#zfull){display:none}
 /* Animation view: an optional HTML illustration of the current flow, in a sandboxed frame. */
 iframe#anim{display:none;width:100%;height:min(70vh,640px);border:0;background:var(--bg)}
-.board.anim svg#diagram,.board.anim svg#seq,.board.anim .zoomctl > :not(#zfull){display:none}
+.board.anim svg#diagram,.board.anim svg#seq{display:none}
+.board.anim .svgbox{overflow:hidden}
+iframe#anim{transform-origin:0 0}
 .board.anim iframe#anim{display:block}
 .zoomctl{position:absolute;right:10px;bottom:10px;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:7px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .zoomctl button{font:600 13px var(--font);color:var(--muted);background:var(--panel);border:0;min-width:32px;padding:4px 8px;cursor:pointer}
@@ -716,7 +718,7 @@ function clampVB(v) {
 }
 function applyVB() {
   svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
-  zfit.textContent = Math.round(W / vb.w * 100) + "%";
+  if (!animActive()) zfit.textContent = Math.round(W / vb.w * 100) + "%";
   svgbox.classList.toggle("zoomed", vb.w < W - 1);
 }
 function setVB(target, animate) {
@@ -741,9 +743,13 @@ function zoomAt(f, p) {
   const w = Math.max(W / 4, Math.min(W, vb.w * f)), k = w / vb.w;
   setVB({x: p.x - (p.x - vb.x) * k, y: p.y - (p.y - vb.y) * k, w, h: w * H / W}, false);
 }
-$("zin").onclick = () => setVB(zoomed(1 / 1.35), true);
-$("zout").onclick = () => setVB(zoomed(1.35), true);
-zfit.onclick = () => setVB({x: 0, y: 0, w: W, h: H}, true);
+// The buttons and keys zoom the animation when it shows, else the map.
+function zoomIn() { if (animActive()) zoomAnim(1.35, null, true); else setVB(zoomed(1 / 1.35), true); }
+function zoomOut() { if (animActive()) zoomAnim(1 / 1.35, null, true); else setVB(zoomed(1.35), true); }
+function zoomFit() { if (animActive()) setAZ({s: 1, x: 0, y: 0}, true); else setVB({x: 0, y: 0, w: W, h: H}, true); }
+$("zin").onclick = zoomIn;
+$("zout").onclick = zoomOut;
+zfit.onclick = zoomFit;
 
 /* ---------- full screen and present mode ---------- */
 // Full screen: the grid fills the window; the browser's full screen hides the
@@ -923,13 +929,65 @@ function pageTheme() {
 }
 // The frame is sandboxed without same-origin access, so the theme goes in by message.
 function sendAnimTheme() { if (animEl.contentWindow) animEl.contentWindow.postMessage({type: "blueprint-theme", theme: pageTheme()}, "*"); }
-animEl.addEventListener("load", sendAnimTheme);
+animEl.addEventListener("load", () => { sendAnimTheme(); sendAnimZoom(); });
 function loadAnim(a) {
   if (!a || animEl.dataset.id === a.id) return;
   animEl.dataset.id = a.id;
+  setAZ({s: 1, x: 0, y: 0}, false);
   animEl.title = "Animation: " + (a.title || a.id);
   animEl.srcdoc = a.html;
 }
+
+/* Animation zoom and pan: the frame is scaled and moved inside the board, which
+   clips it. Inside the frame, a bridge script that the build adds sends the wheel,
+   drag and key events here. */
+let az = {s: 1, x: 0, y: 0}, aDrag = null;
+function clampAZ(v) {
+  const w = animEl.clientWidth, h = animEl.clientHeight, s = Math.max(1, Math.min(4, v.s));
+  if (!w || !h) return {s, x: v.x, y: v.y}; // hidden: keep the pan for when it shows again
+  return {s, x: Math.min(0, Math.max(w - w * s, v.x)), y: Math.min(0, Math.max(h - h * s, v.y))};
+}
+function sendAnimZoom() { if (animEl.contentWindow) animEl.contentWindow.postMessage({type: "blueprint-zoom", zoomed: az.s > 1.001}, "*"); }
+function zoomLabel() {
+  const on = animActive();
+  zfit.textContent = Math.round((on ? az.s : W / vb.w) * 100) + "%";
+  zfit.title = on ? "Fit the whole animation (0)" : "Fit the whole map (0)";
+}
+function setAZ(v, animate) {
+  const was = az.s > 1.001;
+  az = clampAZ(v);
+  animEl.style.transition = animate && !motionQ.matches ? "transform .35s ease" : "none";
+  animEl.style.transform = az.s > 1.001 ? `translate(${az.x}px,${az.y}px) scale(${az.s})` : "";
+  if (animActive()) zoomLabel();
+  if (was !== az.s > 1.001) sendAnimZoom();
+}
+// p is a point in the frame's own pixels; it stays where it is on screen.
+function zoomAnim(f, p, animate) {
+  if (!p) p = {x: (animEl.clientWidth / 2 - az.x) / az.s, y: (animEl.clientHeight / 2 - az.y) / az.s};
+  const s = Math.max(1, Math.min(4, az.s * f));
+  setAZ({s, x: az.x + p.x * (az.s - s), y: az.y + p.y * (az.s - s)}, animate);
+}
+function dragAnim(phase, x, y) {
+  if (phase === "down") { if (az.s > 1.001) { aDrag = {x, y, az: Object.assign({}, az)}; svgbox.classList.add("grabbing"); } return; }
+  if (!aDrag) return;
+  if (phase === "up") { aDrag = null; svgbox.classList.remove("grabbing"); return; }
+  setAZ({s: aDrag.az.s, x: aDrag.az.x + x - aDrag.x, y: aDrag.az.y + y - aDrag.y}, false);
+}
+const num = (v) => typeof v === "number" && Number.isFinite(v);
+window.addEventListener("message", (ev) => {
+  const m = ev.data;
+  if (ev.source !== animEl.contentWindow || !m || typeof m !== "object" || !animActive()) return;
+  if (m.type === "blueprint-wheel" && num(m.dy) && num(m.x) && num(m.y)) zoomAnim(Math.exp(-m.dy * 0.0025), {x: m.x, y: m.y}, false);
+  else if (m.type === "blueprint-drag" && (m.phase === "up" || (num(m.x) && num(m.y)))) dragAnim(m.phase, m.x, m.y);
+  else if (m.type === "blueprint-key" && typeof m.key === "string" && m.key.length < 20) {
+    document.dispatchEvent(new KeyboardEvent("keydown", {key: m.key, ctrlKey: !!m.ctrlKey, metaKey: !!m.metaKey, altKey: !!m.altKey}));
+  }
+});
+// A drag that leaves the frame goes on in the page.
+window.addEventListener("pointermove", (ev) => { if (aDrag) dragAnim("move", ev.screenX, ev.screenY); });
+window.addEventListener("pointerup", () => { if (aDrag) dragAnim("up"); });
+// Full screen and window size change the frame's size, so its pan limits change too.
+if (window.ResizeObserver) new ResizeObserver(() => { if (az.s > 1.001) setAZ(az, false); }).observe(animEl);
 
 function render() {
   const f = FLOWS[flow];
@@ -947,6 +1005,7 @@ function render() {
   if (animOn) $("vMap").setAttribute("aria-pressed", "false");
   board.classList.toggle("anim", animOn);
   if (animOn) loadAnim(anim);
+  zoomLabel();
 
   const sets = focus ? setsForFocus(focus) : setsFor(cur());
   const all = !!sets.all;
@@ -1449,9 +1508,9 @@ document.addEventListener("keydown", (ev) => {
   else if (ev.key === "s" || ev.key === "S") { if (!FLOWS[flow].overview) setView(view === "seq" ? "map" : "seq"); }
   else if (ev.key === "a" || ev.key === "A") { if (ANIM_FOR[FLOWS[flow].id]) setView(animActive() ? "map" : "anim"); }
   else if (ev.key === "/") { ev.preventDefault(); openFind(); }
-  else if (ev.key === "+" || ev.key === "=") setVB(zoomed(1 / 1.35), true);
-  else if (ev.key === "-" || ev.key === "_") setVB(zoomed(1.35), true);
-  else if (ev.key === "0") setVB({x: 0, y: 0, w: W, h: H}, true);
+  else if (ev.key === "+" || ev.key === "=") zoomIn();
+  else if (ev.key === "-" || ev.key === "_") zoomOut();
+  else if (ev.key === "0") zoomFit();
   else if (/^[1-9]$/.test(ev.key) && +ev.key <= FLOWS.length) { stopPlay(); setFlow(+ev.key - 1, 0); }
 });
 function fromHash() {

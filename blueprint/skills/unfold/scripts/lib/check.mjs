@@ -364,7 +364,22 @@ export function loadAnimations(model, baseDir) {
 
 // An animation runs in a sandboxed frame; this policy also stops it from reaching the network.
 const ANIM_CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:">`;
-const withCsp = (h) => (/<head(?:\s[^>]*)?>/i.test(h) ? h.replace(/<head(?:\s[^>]*)?>/i, (m) => m + ANIM_CSP) : ANIM_CSP + h);
+// The page can't see events inside the sandboxed frame, so this bridge sends it the
+// ones it zooms, pans and steps with: Ctrl or Cmd and scroll, a drag while zoomed in,
+// and the keys. Drags use screen coordinates, which don't move as the frame moves.
+const ANIM_BRIDGE = `<script>(function(){
+var P=parent,z=false,d=null,sup=false,root=document.documentElement;
+function send(m){P.postMessage(m,"*")}
+addEventListener("message",function(e){if(e.source===P&&e.data&&e.data.type==="blueprint-zoom"){z=!!e.data.zoomed;root.style.cursor=z?"grab":""}});
+addEventListener("wheel",function(e){if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();send({type:"blueprint-wheel",dy:e.deltaY,x:e.clientX,y:e.clientY})},{passive:false});
+addEventListener("pointerdown",function(e){if(e.button!==0||!z)return;e.preventDefault();d={x:e.screenX,y:e.screenY,moved:false};root.style.cursor="grabbing";send({type:"blueprint-drag",phase:"down",x:e.screenX,y:e.screenY})});
+addEventListener("pointermove",function(e){if(!d)return;if(Math.abs(e.screenX-d.x)+Math.abs(e.screenY-d.y)>4)d.moved=true;send({type:"blueprint-drag",phase:"move",x:e.screenX,y:e.screenY})});
+addEventListener("pointerup",function(){if(!d)return;sup=d.moved;d=null;root.style.cursor=z?"grab":"";send({type:"blueprint-drag",phase:"up"});setTimeout(function(){sup=false},0)});
+addEventListener("click",function(e){if(sup){e.stopPropagation();e.preventDefault()}},true);
+addEventListener("keydown",function(e){if(e.defaultPrevented||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;send({type:"blueprint-key",key:e.key,ctrlKey:e.ctrlKey,metaKey:e.metaKey,altKey:e.altKey})});
+})()</script>`;
+const ANIM_HEAD = ANIM_CSP + ANIM_BRIDGE;
+const withCsp = (h) => (/<head(?:\s[^>]*)?>/i.test(h) ? h.replace(/<head(?:\s[^>]*)?>/i, (m) => m + ANIM_HEAD) : ANIM_HEAD + h);
 
 // Returns a copy of the model with each animation's HTML, from loadAnimations, inside it.
 export function embedAnimations(model, html) {

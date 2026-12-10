@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.8.2] - 2026-12-10
+
+### Added
+
+- The animation view zooms and pans like the map: the zoom buttons, the + - 0 keys, Ctrl or Cmd and scroll, and a drag while zoomed in. Full screen and switching views keep the zoom. The build adds a small script to each animation that passes these events, and the page keys, from the sandboxed frame to the page.
+
 ## [0.8.1] - 2026-12-10
 
 ### Added

@@ -228,6 +228,7 @@ test("build puts the animation inside the page, with a no-network policy", () =>
   const a = data.animations[0];
   assert.match(a.html, /^<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none';/);
   assert.ok(a.html.includes("document.title='moved'"));
+  assert.ok(a.html.includes('"blueprint-wheel"') && a.html.indexOf("blueprint-wheel") < a.html.indexOf("<title>"), "the zoom bridge goes into the head");
   assert.ok(!html.includes("<script>document.title"), "the animation's script stays inside the JSON");
   assert.ok(html.includes('id="vAnim"') && html.includes('sandbox="allow-scripts"'));
 
