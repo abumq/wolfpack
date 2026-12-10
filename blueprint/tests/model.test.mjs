@@ -195,3 +195,47 @@ test("outdir uses --dir as given and finds an existing model for a refresh", () 
   const list = outdir(dir, ["--list"]);
   assert.deepEqual(list.diagrams.map((d) => [d.slug, d.title]), [["billing", "Billing"]]);
 });
+
+test("animations: one per flow, local html only, anim: show targets", () => {
+  const m = minimal();
+  m.animations = [{ id: "busy", title: "Busy", src: "busy.html", flows: ["f"] }];
+  m.questions = [{ q: "q", a: "a", show: "anim:busy" }];
+  assert.deepEqual(checkModel(m).errors, []);
+
+  m.animations.push({ id: "busy2", title: "Again", src: "again.html", flows: ["f"] });
+  assert.ok(checkModel(m).errors.some((e) => e.includes('flow "f" has two animations')));
+
+  m.animations = [{ id: "web", title: "Web", src: "https://example.com/a.html" }, { id: "up", title: "Up", src: "../a.html" }, { id: "nope", title: "Nope", src: "a.html", flows: ["missing"] }];
+  const errs = checkModel(m).errors.join("\n");
+  assert.match(errs, /must be a local file/);
+  assert.match(errs, /must stay inside the model's folder/);
+  assert.match(errs, /flow "missing" does not exist/);
+  assert.match(errs, /show "anim:busy"/);
+});
+
+test("build puts the animation inside the page, with a no-network policy", () => {
+  const dir = tmp();
+  const m = minimal();
+  m.animations = [{ id: "busy", title: "Busy", src: "anim/busy.html", flows: ["f"] }];
+  mkdirSync(join(dir, "anim"));
+  writeFileSync(join(dir, "anim", "busy.html"), "<!doctype html><html><head><title>x</title></head><body><script>document.title='moved'</script></body></html>");
+  const modelPath = join(dir, "model.json");
+  writeFileSync(modelPath, JSON.stringify(m));
+  const out = join(dir, "index.html");
+  execFileSync(process.execPath, [join(scripts, "build.mjs"), modelPath, out], { stdio: "pipe" });
+  const html = readFileSync(out, "utf8");
+  const data = JSON.parse(/<script id="model-data" type="application\/json">([\s\S]*?)<\/script>/.exec(html)[1]);
+  const a = data.animations[0];
+  assert.match(a.html, /^<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none';/);
+  assert.ok(a.html.includes("document.title='moved'"));
+  assert.ok(!html.includes("<script>document.title"), "the animation's script stays inside the JSON");
+  assert.ok(html.includes('id="vAnim"') && html.includes('sandbox="allow-scripts"'));
+
+  writeFileSync(join(dir, "anim", "busy.html"), '<script src="https://cdn.example.com/x.js"></script>');
+  const r = execFileSync(process.execPath, [join(scripts, "validate.mjs"), modelPath], { stdio: "pipe", encoding: "utf8" });
+  assert.equal(r, "");
+  assert.throws(() => execFileSync(process.execPath, [join(scripts, "validate.mjs"), modelPath, "--strict"], { stdio: "pipe" }));
+
+  writeFileSync(modelPath, JSON.stringify({ ...m, animations: [{ id: "gone", title: "Gone", src: "gone.html", flows: ["f"] }] }));
+  assert.throws(() => execFileSync(process.execPath, [join(scripts, "build.mjs"), modelPath, out], { stdio: "pipe" }));
+});

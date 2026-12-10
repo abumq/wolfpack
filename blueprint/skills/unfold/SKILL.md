@@ -88,7 +88,8 @@ Read `references/model-format.md`, then write the model to the `model` path from
 6. **Lifecycles: how does the data change?** One per status column that a flow moves, with its states and the transitions, each with the node or edge that makes it.
 7. **Questions: what will a newcomer ask?** 3 to 6 questions with short answers, each with a `show` target that opens the step, part, decision or failure that answers it.
 8. **Details and reference.** Each node gets a summary, key facts with sources and files with lines. Add `numbers`, a `glossary` for each term a newcomer won't know, `access` when roles matter, and `caveats`.
-9. **Provenance.** Set `generated.date` (today), `generated.commit` (`git rev-parse --short HEAD`), `generated.basis` and `generated.sources`. Mark everything you could not confirm `"inferred": true`.
+9. **Animation (rare).** Only when a scenario is about movement over time that the map and the sequence can't show, write one small self-contained `.html` file next to the model and list it in `animations`. Most models have none, and a flow shows at most one. `references/model-format.md` has the rules.
+10. **Provenance.** Set `generated.date` (today), `generated.commit` (`git rev-parse --short HEAD`), `generated.basis` and `generated.sources`. Mark everything you could not confirm `"inferred": true`.
 
 Write for the audience: short sentences, active voice, concrete names. Explain a term the first time, or add it to `glossary`.
 

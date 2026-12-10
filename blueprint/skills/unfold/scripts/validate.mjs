@@ -2,7 +2,8 @@
 // Usage: node validate.mjs <model.json> [--strict]
 // Exits 1 on errors, or on warnings with --strict.
 
-import { checkModel, readModel, report } from "./lib/check.mjs";
+import { dirname } from "node:path";
+import { checkModel, loadAnimations, readModel, report } from "./lib/check.mjs";
 
 const args = process.argv.slice(2);
 const strict = args.includes("--strict");
@@ -20,6 +21,9 @@ try {
   process.exit(1);
 }
 const result = checkModel(model);
+const anims = loadAnimations(model, dirname(file));
+result.errors.push(...anims.errors);
+result.warnings.push(...anims.warnings);
 report(result);
 if (result.layout) console.error(`canvas ${Math.round(result.layout.width)} x ${Math.round(result.layout.height)}, ${result.layout.cols} cols x ${result.layout.rows} rows`);
 process.exit(result.errors.length || (strict && result.warnings.length) ? 1 : 0);

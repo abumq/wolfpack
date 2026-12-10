@@ -921,6 +921,11 @@
       "q": "Where is personal data stored?",
       "a": "Account data is in `users` (tagged PII). Photos are user content in object storage.",
       "show": "table:db.users"
+    },
+    {
+      "q": "Does the photo pass through the API?",
+      "a": "No. The app uploads it straight to the bucket; the API only hands out the upload URL.",
+      "show": "anim:upload-motion"
     }
   ],
   "badgesLabel": "Show auth checks",
@@ -1002,5 +1007,15 @@
   ],
   "caveats": [
     "This is a made-up example. The files and line numbers do not exist."
+  ],
+  "animations": [
+    {
+      "id": "upload-motion",
+      "title": "Upload, in motion",
+      "src": "upload-animation.html",
+      "flows": [
+        "upload"
+      ]
+    }
   ]
 }

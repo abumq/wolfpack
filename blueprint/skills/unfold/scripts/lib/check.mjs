@@ -7,7 +7,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
 import vm from "node:vm";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -29,6 +29,8 @@ const COLORS = new Set(["red", "orange", "amber", "green", "teal", "blue", "purp
 const TONES = new Set(["info", "warn", "ok", "unverified", "muted"]);
 const ID = /^[A-Za-z0-9_-]+$/;
 const STEP_TEXT_MAX = 420;
+const ANIM_WARN_BYTES = 500 * 1024;
+const ANIM_MAX_BYTES = 2 * 1024 * 1024;
 
 // Patterns that suggest a secret or credential leaked into the model.
 const SECRET_PATTERNS = [
@@ -255,6 +257,7 @@ export function checkModel(model) {
       if (kind === "edge") return edgeIds.has(id);
       if (kind === "decision") return decisionIds.has(id);
       if (kind === "failure") return failureIds.has(id);
+      if (kind === "anim") return animIds.has(id);
       return false;
     }
     const [flow, step] = t.split("/");
@@ -262,10 +265,36 @@ export function checkModel(model) {
     if (step === undefined) return true;
     return /^\d+$/.test(step) && +step >= 1 && +step <= flowSteps.get(flow);
   };
+  // Animations: optional. Each flow (or the overview) shows at most one, in a third view beside Map and Sequence.
+  const animIds = new Set();
+  const animFlow = new Map();
+  if (model.animations !== undefined && !Array.isArray(model.animations)) err("animations must be an array");
+  arr(model.animations).forEach((a, i) => {
+    const at = `animations[${i}]`;
+    if (!a || typeof a !== "object") return err(`${at} must be an object`);
+    if (!a.id || !ID.test(a.id)) return err(`${at}.id "${a.id}" must match ${ID}`);
+    if (animIds.has(a.id)) err(`duplicate animation id "${a.id}"`);
+    animIds.add(a.id);
+    if (!a.title || typeof a.title !== "string") err(`animation "${a.id}" needs a title`);
+    const src = a.src;
+    if (typeof src !== "string" || !src) err(`animation "${a.id}" needs src, an HTML file path relative to the model`);
+    else if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith("//")) err(`animation "${a.id}": src "${src}" must be a local file, not a URL`);
+    else if (isAbsolute(src) || normalize(src).split(/[\\/]/).includes("..")) err(`animation "${a.id}": src "${src}" must stay inside the model's folder`);
+    else if (!/\.html?$/i.test(src)) err(`animation "${a.id}": src "${src}" must be an .html file`);
+    if (a.flows !== undefined && !Array.isArray(a.flows)) err(`animation "${a.id}": flows must be an array of flow ids`);
+    const shownOn = a.flows === undefined ? ["overview"] : arr(a.flows);
+    if (Array.isArray(a.flows) && !a.flows.length) warn(`animation "${a.id}" has an empty flows list, so no flow shows it; leave flows out to show it on the overview`);
+    shownOn.forEach((fid) => {
+      if (!flowIds.has(fid) || (fid === "overview" && model.overview === false)) return err(`animation "${a.id}": flow "${fid}" does not exist`);
+      if (animFlow.has(fid)) err(`flow "${fid}" has two animations ("${animFlow.get(fid)}" and "${a.id}"); a flow shows at most one`);
+      else animFlow.set(fid, a.id);
+    });
+  });
+
   arr(model.questions).forEach((q, i) => {
     const at = `questions[${i}]`;
     if (!q || !q.q || !q.a) return err(`${at} needs q and a`);
-    if (q.show !== undefined && !targetOk(q.show)) err(`${at}: show "${q.show}" is not a flow, flow/step, or node:, table:, edge:, decision: or failure: target`);
+    if (q.show !== undefined && !targetOk(q.show)) err(`${at}: show "${q.show}" is not a flow, flow/step, or node:, table:, edge:, decision:, failure: or anim: target`);
   });
 
   if (model.access) {
@@ -299,6 +328,38 @@ export function checkModel(model) {
     layout.warnings.forEach((w) => warn(`layout: ${w}`));
   }
   return { errors, warnings, hints, layout };
+}
+
+// Reads the HTML file of each animation, relative to baseDir (the model's folder).
+// Returns { errors, warnings, html } where html maps an animation id to its content.
+export function loadAnimations(model, baseDir) {
+  const errors = [];
+  const warnings = [];
+  const html = new Map();
+  const root = resolve(baseDir);
+  for (const a of arr(model && model.animations)) {
+    if (!a || !a.id || typeof a.src !== "string") continue;
+    const file = resolve(root, a.src);
+    if (file !== root && !file.startsWith(root + sep)) continue;
+    let text;
+    try {
+      text = readFileSync(file, "utf8");
+    } catch (e) {
+      errors.push(`animation "${a.id}": cannot read ${a.src} (${e.code || e.message})`);
+      continue;
+    }
+    const bytes = Buffer.byteLength(text);
+    if (bytes > ANIM_MAX_BYTES) { errors.push(`animation "${a.id}": ${a.src} is ${Math.round(bytes / 1024)} KB; the limit is ${ANIM_MAX_BYTES / 1024} KB`); continue; }
+    if (bytes > ANIM_WARN_BYTES) warnings.push(`animation "${a.id}": ${a.src} is ${Math.round(bytes / 1024)} KB; keep animations small`);
+    if (/(?:\b(?:src|href)\s*=\s*["']?|url\(\s*["']?|@import\s+["'])(?:https?:)?\/\//i.test(text)) {
+      warnings.push(`animation "${a.id}": ${a.src} loads something from the network; the page blocks it, so inline it`);
+    }
+    for (const [re, what] of SECRET_PATTERNS) {
+      if (re.test(text)) { warnings.push(`animation "${a.id}": ${a.src} looks like it holds ${what}; remove it before you share the diagram`); break; }
+    }
+    html.set(a.id, text);
+  }
+  return { errors, warnings, html };
 }
 
 export function readModel(path) {

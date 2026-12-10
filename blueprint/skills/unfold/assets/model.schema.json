@@ -413,7 +413,39 @@
           },
           "show": {
             "type": "string",
-            "description": "A flow id, flow/step (1-based), or node:, table:, edge:, decision: or failure: followed by an id."
+            "description": "A flow id, flow/step (1-based), or node:, table:, edge:, decision:, failure: or anim: followed by an id."
+          }
+        }
+      }
+    },
+    "animations": {
+      "type": "array",
+      "description": "Optional HTML illustrations, shown in an Animation view beside Map and Sequence. A flow shows at most one.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "src"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string",
+            "description": "An .html file, relative to the model's folder. The build puts it inside the page."
+          },
+          "flows": {
+            "type": "array",
+            "description": "The flows that show it. Leave it out to show it on the overview.",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
