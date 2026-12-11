@@ -9,7 +9,7 @@ Agent skills for Claude Code, Codex, GitHub Copilot and Cursor that turn a codeb
 | `/blueprint:reconstruct <system>` | A technical design detailed enough for a coding agent to rebuild the system, split into ordered build chunks. |
 | `/blueprint:research <system or topic>` | The `unfold` guide for a system whose code you don't have, reconstructed from official docs, engineering blogs, papers and talks. Every claim links to its source and is marked verified, inferred or unknown. |
 
-See the made-up examples, with screenshots, under [Examples](#examples).
+See the made-up examples, with screenshots, under [Examples](#examples), and guides to real systems in the [blueprints index](https://abumq.github.io/blueprints/).
 
 ## Install
 
