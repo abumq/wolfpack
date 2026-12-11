@@ -1,6 +1,6 @@
 # blueprint
 
-Agent skills for Claude Code, Codex and GitHub Copilot that turn a codebase, or the published record of a system, into **one interactive HTML page** that explains how a system works: its parts, how data moves between them, why it's built that way, and what breaks when a part fails.
+Agent skills for Claude Code, Codex, GitHub Copilot and Cursor that turn a codebase, or the published record of a system, into **one interactive HTML page** that explains how a system works: its parts, how data moves between them, why it's built that way, and what breaks when a part fails.
 
 | Command | You get |
 |---|---|
@@ -26,9 +26,9 @@ The commands are `/blueprint:unfold`, `/blueprint:preview`, `/blueprint:reconstr
 
 Without the plugin, symlink `skills/unfold` into `~/.claude/skills/` (and `preview`, `reconstruct` or `research` beside it: they need `unfold`). The commands are then `/unfold`, `/preview`, `/reconstruct` and `/research`.
 
-### Codex and GitHub Copilot
+### Codex, GitHub Copilot and Cursor
 
-Both read skills from `~/.agents/skills/`. Clone the repository and link the skills there:
+All three read skills from `~/.agents/skills/`. Clone the repository and link the skills there:
 
 ```bash
 git clone https://github.com/abumq/wolfpack.git ~/wolfpack
@@ -38,10 +38,11 @@ git clone https://github.com/abumq/wolfpack.git ~/wolfpack
 mkdir -p ~/.agents/skills && for s in unfold preview reconstruct research; do ln -s ~/wolfpack/blueprint/skills/$s ~/.agents/skills/$s; done
 ```
 
-Keep the four side by side: `preview`, `reconstruct` and `research` use `unfold`'s scripts. To share them with one repository instead, put them in its `.agents/skills/` folder. Copilot also reads `.github/skills/`, `~/.copilot/skills/` and `~/.claude/skills/`. Run `git pull` in `~/wolfpack` to update.
+Keep the four side by side: `preview`, `reconstruct` and `research` use `unfold`'s scripts. To share them with one repository instead, put them in its `.agents/skills/` folder. Copilot also reads `.github/skills/`, `~/.copilot/skills/` and `~/.claude/skills/`. Cursor also reads `~/.cursor/skills/`, the folder its Cloud Agents can sync, and `.cursor/skills/` in a repository. Run `git pull` in `~/wolfpack` to update.
 
 - **Codex:** mention the skill with `$`, for example `$unfold how does billing turn usage into invoices?`, or pick it from `/skills`.
 - **Copilot:** use it as a slash command, for example `/unfold how does billing turn usage into invoices?`. In the CLI, `/skills list` shows what is installed.
+- **Cursor:** type `/` in Agent chat and pick the skill, for example `/unfold how does billing turn usage into invoices?`.
 
 ### What only the Claude Code plugin adds
 
@@ -57,7 +58,7 @@ Its hooks set the session title and, after each run, record its tokens, sub-agen
 /blueprint:research how does Slack deliver messages to every open client?
 ```
 
-In Codex, write `$unfold` instead of `/blueprint:unfold`; in Copilot, `/unfold`.
+In Codex, write `$unfold` instead of `/blueprint:unfold`; in Copilot and Cursor, `/unfold`.
 
 Each folder in [`examples/`](examples) holds the source files of a made-up system. Build their pages with `npm run example:unfold` (and `example:modules`, `example:preview`, `example:reconstruct`, `example:research`), then open each folder's `index.html`.
 
