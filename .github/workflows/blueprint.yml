@@ -2,7 +2,7 @@ name: blueprint
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths: ["blueprint/**", ".github/workflows/blueprint.yml"]
   pull_request:
     paths: ["blueprint/**", ".github/workflows/blueprint.yml"]
