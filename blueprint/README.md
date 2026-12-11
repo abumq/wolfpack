@@ -38,7 +38,13 @@ git clone https://github.com/abumq/wolfpack.git ~/wolfpack
 mkdir -p ~/.agents/skills && for s in unfold preview reconstruct research; do ln -s ~/wolfpack/blueprint/skills/$s ~/.agents/skills/$s; done
 ```
 
-Keep the four side by side: `preview`, `reconstruct` and `research` use `unfold`'s scripts. To share them with one repository instead, put them in its `.agents/skills/` folder. Copilot also reads `.github/skills/`, `~/.copilot/skills/` and `~/.claude/skills/`. Cursor also reads `~/.cursor/skills/`, the folder its Cloud Agents can sync, and `.cursor/skills/` in a repository. Run `git pull` in `~/wolfpack` to update.
+Keep the four side by side: `preview`, `reconstruct` and `research` use `unfold`'s scripts. To share them with one repository instead, put them in its `.agents/skills/` folder. Copilot also reads `.github/skills/`, `~/.copilot/skills/` and `~/.claude/skills/`. Cursor also reads `.cursor/skills/` in a repository and `~/.cursor/skills/`. If Cursor doesn't list the skills, link them into `~/.cursor/skills/` too:
+
+```bash
+mkdir -p ~/.cursor/skills && for s in unfold preview reconstruct research; do ln -s ~/wolfpack/blueprint/skills/$s ~/.cursor/skills/$s; done
+```
+
+Run `git pull` in `~/wolfpack` to update.
 
 - **Codex:** mention the skill with `$`, for example `$unfold how does billing turn usage into invoices?`, or pick it from `/skills`.
 - **Copilot:** use it as a slash command, for example `/unfold how does billing turn usage into invoices?`. In the CLI, `/skills list` shows what is installed.
