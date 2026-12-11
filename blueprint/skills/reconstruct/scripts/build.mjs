@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: node build.mjs <design-dir> [--out <file.html>] [--strict]
+// Usage: node build.mjs <design-dir> [--out <file.html>] [--no-strict]
 //
 // Checks design.md and chunks/*.md in <design-dir>, then writes one
 // self-contained index.html next to them (or to --out): no external fonts or
@@ -16,12 +16,13 @@ import { esc, frontMatter, inline, markdown } from "./lib/markdown.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
-const strict = args.includes("--strict");
+// Warnings fail by default; --no-strict lets them pass (--strict is still accepted).
+const strict = !args.includes("--no-strict");
 const outIdx = args.indexOf("--out");
 const outArg = outIdx >= 0 ? args[outIdx + 1] : undefined;
 const [dirArg] = args.filter((a, i) => !a.startsWith("--") && (outIdx < 0 || i !== outIdx + 1));
 if (!dirArg) {
-  console.error("usage: node build.mjs <design-dir> [--out <file.html>] [--strict]");
+  console.error("usage: node build.mjs <design-dir> [--out <file.html>] [--no-strict]");
   process.exit(2);
 }
 
@@ -35,7 +36,7 @@ try {
 const result = checkDesign(input);
 report(result);
 if (result.errors.length || (strict && result.warnings.length)) {
-  console.error("not built: fix the errors above");
+  console.error("not built: fix the errors and warnings above (--no-strict lets warnings through)");
   process.exit(1);
 }
 

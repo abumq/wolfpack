@@ -20,7 +20,7 @@ Request: `$ARGUMENTS`
 - `scripts/resolve.mjs --against <x> [--base <ref>]`: what to compare. Prints refs, commits, the merge base and the changed files.
 - `scripts/outdir.mjs <slug> --ref <ref-slug> --base-commit <sha> --head-commit <sha> [--dir <folder>]`: where the files go, and what can be reused.
 - `scripts/worktree.mjs add <commit>` / `remove <commit>`: a checkout of one commit in a temp folder.
-- `scripts/build.mjs <dir> [--strict]`: validates `current.json` and `after.json`, compares them, writes `index.html`.
+- `scripts/build.mjs <dir> [--no-strict]`: validates `current.json` and `after.json`, compares them, writes `index.html`.
 
 Run scripts with `node` 18 or later, by absolute path, from inside the user's repository (they use the current directory's git repo). If `node` is missing, say the skill needs Node 18+ and stop.
 
@@ -68,7 +68,7 @@ Then write `change.json` (`references/change-format.md`): `label` and `title` fr
 ## Phase 4: Build and fix
 
 ```bash
-node <skill-dir>/scripts/build.mjs <dir>
+node <skill-dir>/scripts/build.mjs <dir> --no-strict
 ```
 
 - **Errors** in either blueprint or `change.json` stop the build. Fix them.

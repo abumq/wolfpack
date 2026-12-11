@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Usage: node validate.mjs <blueprint.json> [--strict]
-// Exits 1 on errors, or on warnings with --strict.
+// Usage: node validate.mjs <blueprint.json> [--no-strict]
+// Exits 1 on errors, or on warnings unless --no-strict.
 // For a guide split into modules, checks the overview and every module.
 
 import { dirname } from "node:path";
@@ -8,10 +8,11 @@ import { checkBlueprint, loadAnimations, readBlueprint, report } from "./lib/che
 import { checkSet, findRoot, loadSet } from "./lib/set.mjs";
 
 const args = process.argv.slice(2);
-const strict = args.includes("--strict");
+// Warnings fail by default; --no-strict lets them pass (--strict is still accepted).
+const strict = !args.includes("--no-strict");
 const file = args.find((a) => !a.startsWith("--"));
 if (!file) {
-  console.error("usage: node validate.mjs <blueprint.json> [--strict]");
+  console.error("usage: node validate.mjs <blueprint.json> [--no-strict]");
   process.exit(2);
 }
 

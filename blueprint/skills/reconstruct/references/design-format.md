@@ -136,6 +136,6 @@ Optional sections: `Contracts it provides` (what later chunks rely on), `Stubs` 
 
 Errors (no page): missing front matter keys or a bad `target` or `tier`; a missing section; a decision heading that isn't `### D<n>: <title>`, a repeated id, or no `Evidence:`; no chunks; a chunk file not named `NN-<slug>.md`, numbers with a gap, a title that isn't `# Chunk NN: <title>`, a missing chunk section, a dependency on a later or missing chunk; a chunk the Build plan doesn't link, or a link to a chunk that doesn't exist.
 
-Warnings (`--strict` fails): an empty section; sections out of order; an evidenced decision with no reference; a decision with no `Why:`; `[unknown]` facts and no open questions; an Acceptance with no list; an Estimate with no `~N lines`; a chunk over ~3,000 lines; a broken heading link; a value that looks like a secret.
+Warnings (fail the build unless `--no-strict`): an empty section; sections out of order; an evidenced decision with no reference; a decision with no `Why:`; `[unknown]` facts and no open questions; an Acceptance with no list; an Estimate with no `~N lines`; a chunk over ~3,000 lines; a broken heading link; a value that looks like a secret.
 
 Hints: no diagram in System overview or Data model; the chunk estimates don't add up to the total.

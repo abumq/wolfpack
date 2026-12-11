@@ -16,7 +16,7 @@ Request: `$ARGUMENTS`
 
 - `references/sources.md`: where to look, the source tiers, dating, cross-checking, and a brief for research sub-agents. Read it before phase 2.
 - `references/dossier-format.md`: the dossier format, and how it maps into the blueprint. Read it before phase 3.
-- `scripts/check.mjs <research.md> [--strict]`: checks the dossier.
+- `scripts/check.mjs <research.md> [--no-strict]`: checks the dossier.
 - `../unfold/SKILL.md` and `../unfold/references/blueprint-format.md`: how the blueprint is written and built. You follow them in phase 5.
 - `../unfold/scripts/outdir.mjs` and `../unfold/scripts/build.mjs`: unfold's own scripts, used as they are.
 
@@ -72,7 +72,7 @@ Read `references/dossier-format.md`, then write `<dir>/research.md`:
 Then check it:
 
 ```bash
-node <skill-dir>/scripts/check.mjs <dir>/research.md
+node <skill-dir>/scripts/check.mjs <dir>/research.md --no-strict
 ```
 
 Fix every error. A warning about a `[V]` claim on one secondary source means: find a primary source or a second publisher, or mark it `[I]`. Read the hints.

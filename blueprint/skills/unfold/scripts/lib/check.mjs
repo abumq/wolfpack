@@ -2,7 +2,7 @@
 // Returns { errors, warnings, hints, layout }. No dependencies beyond Node 18.
 //
 // errors stop the build. warnings make the page wrong or hard to read, and
-// --strict fails on them. hints point at explanation gaps (an edge no flow
+// they fail a build unless --no-strict. hints point at explanation gaps (an edge no flow
 // uses, no decisions or failure modes); they never fail a build.
 
 import { readFileSync } from "node:fs";

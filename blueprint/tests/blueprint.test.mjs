@@ -248,9 +248,13 @@ test("build puts the animation inside the page, with a no-network policy", () =>
   assert.ok(html.includes('id="vAnim"') && html.includes('sandbox="allow-scripts"'));
 
   writeFileSync(join(dir, "anim", "busy.html"), '<script src="https://cdn.example.com/x.js"></script>');
-  const r = execFileSync(process.execPath, [join(scripts, "validate.mjs"), blueprintPath], { stdio: "pipe", encoding: "utf8" });
+  // Warnings fail by default; --no-strict lets them through, and --strict is still accepted.
+  const r = execFileSync(process.execPath, [join(scripts, "validate.mjs"), blueprintPath, "--no-strict"], { stdio: "pipe", encoding: "utf8" });
   assert.equal(r, "");
+  assert.throws(() => execFileSync(process.execPath, [join(scripts, "validate.mjs"), blueprintPath], { stdio: "pipe" }));
   assert.throws(() => execFileSync(process.execPath, [join(scripts, "validate.mjs"), blueprintPath, "--strict"], { stdio: "pipe" }));
+  assert.throws(() => execFileSync(process.execPath, [join(scripts, "build.mjs"), blueprintPath, out], { stdio: "pipe" }));
+  execFileSync(process.execPath, [join(scripts, "build.mjs"), blueprintPath, out, "--no-strict"], { stdio: "pipe" });
 
   writeFileSync(blueprintPath, JSON.stringify({ ...m, animations: [{ id: "gone", title: "Gone", src: "gone.html", flows: ["f"] }] }));
   assert.throws(() => execFileSync(process.execPath, [join(scripts, "build.mjs"), blueprintPath, out], { stdio: "pipe" }));
@@ -294,7 +298,7 @@ test("a page from public sources says what is not stated by a source", () => {
   m.nodes[0].inferred = true;
   m.generated = { evidence: "public-sources", sources: [{ label: "S1 · Docs", url: "https://docs.example.com/a" }] };
   writeFileSync(join(dir, "blueprint.json"), JSON.stringify(m));
-  execFileSync(process.execPath, [join(scripts, "build.mjs"), join(dir, "blueprint.json"), join(dir, "index.html")], { encoding: "utf8" });
+  execFileSync(process.execPath, [join(scripts, "build.mjs"), join(dir, "blueprint.json"), join(dir, "index.html"), "--no-strict"], { encoding: "utf8" });
   const html = readFileSync(join(dir, "index.html"), "utf8");
   assert.match(html, /FROM_SOURCES = !!\(M\.generated && M\.generated\.evidence === "public-sources"\)/);
   assert.match(html, /"evidence":"public-sources"/);

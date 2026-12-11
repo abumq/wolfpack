@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// Usage: node validate.mjs <design-dir> [--strict]
+// Usage: node validate.mjs <design-dir> [--no-strict]
 // Checks design.md and chunks/*.md without building the page.
 
 import { resolve } from "node:path";
 import { checkDesign, readDesignDir, report } from "./lib/check.mjs";
 
 const args = process.argv.slice(2);
-const strict = args.includes("--strict");
+// Warnings fail by default; --no-strict lets them pass (--strict is still accepted).
+const strict = !args.includes("--no-strict");
 const [dir] = args.filter((a) => !a.startsWith("--"));
 if (!dir) {
-  console.error("usage: node validate.mjs <design-dir> [--strict]");
+  console.error("usage: node validate.mjs <design-dir> [--no-strict]");
   process.exit(2);
 }
 let result;

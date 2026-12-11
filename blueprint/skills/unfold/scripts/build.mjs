@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: node build.mjs <blueprint.json> [<out.html>] [--strict]
+// Usage: node build.mjs <blueprint.json> [<out.html>] [--no-strict]
 // Without <out.html>, writes index.html next to the blueprint.
 // Validates the blueprint, then writes one self-contained HTML file: no network
 // requests, no external fonts or scripts.
@@ -15,10 +15,11 @@ import { ASSETS, checkBlueprint, embedAnimations, loadAnimations, readBlueprint,
 import { checkSet, findRoot, loadSet, navFor, pagesOf } from "./lib/set.mjs";
 
 const args = process.argv.slice(2);
-const strict = args.includes("--strict");
+// Warnings fail by default; --no-strict lets them pass (--strict is still accepted).
+const strict = !args.includes("--no-strict");
 const [blueprintPath, outArg] = args.filter((a) => !a.startsWith("--"));
 if (!blueprintPath) {
-  console.error("usage: node build.mjs <blueprint.json> [<out.html>] [--strict]");
+  console.error("usage: node build.mjs <blueprint.json> [<out.html>] [--no-strict]");
   process.exit(2);
 }
 
@@ -39,7 +40,7 @@ function render(blueprint, out) {
 }
 
 const fail = () => {
-  console.error("not built: fix the errors above");
+  console.error("not built: fix the errors and warnings above (--no-strict lets warnings through)");
   process.exit(1);
 };
 

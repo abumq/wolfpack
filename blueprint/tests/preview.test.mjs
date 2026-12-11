@@ -115,7 +115,7 @@ test("a removed node whose cell is taken is left out, with a warning", () => {
 
 /* ---------- build ---------- */
 
-function buildDir(files, extra = []) {
+function buildDir(files, extra = ["--no-strict"]) {
   const dir = tmp();
   for (const [name, v] of Object.entries(files)) writeFileSync(join(dir, name), JSON.stringify(v));
   node("build.mjs", [dir, ...extra]);

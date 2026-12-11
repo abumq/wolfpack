@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-12
+
+### Changed
+
+- Warnings fail the build by default, in every build, validate and check script: `--strict` is no longer needed. Pass `--no-strict` to let warnings through; `--strict` is still accepted. The npm scripts drop `--strict`.
+- The skills build with `--no-strict`, as before, so a run that leaves a layout warning after its rounds of fixes still gets its page and lists what remains. The usage hook rebuilds pages the same way.
+- A build stopped by warnings says so: "fix the errors and warnings above (--no-strict lets warnings through)".
+
 ## [1.0.0] - 2026-12-12
 
 The first stable release. The blueprint format, the change format of `preview`, the design format of `reconstruct` and the research dossier are stable from here: a change that breaks a file written by 1.x needs a new major version.

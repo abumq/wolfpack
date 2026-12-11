@@ -24,7 +24,7 @@ Be honest about it in the design. The code holds **what** the system does and **
 - `../unfold/references/discovery.md`: where to look in a codebase, by stack.
 - `scripts/outdir.mjs <slug> [--dir <folder>] [--list]`: where the files go.
 - `scripts/scope.mjs measure <scope.json>` and `scope.mjs select <scope.json> [--include a,b] [--exclude c] [--all]`: size, tier and subsystem selection.
-- `scripts/build.mjs <dir> [--strict]`: checks, then renders `index.html`. `scripts/validate.mjs <dir>`: checks only.
+- `scripts/build.mjs <dir> [--no-strict]`: checks, then renders `index.html`. `scripts/validate.mjs <dir>`: checks only.
 - `assets/template.html`: the page.
 
 Run scripts with `node` 18 or later, by absolute path, from inside the user's repository. If `node` is missing, say the skill needs Node 18+ and stop.
@@ -129,7 +129,7 @@ Write `chunks/NN-<slug>.md`, link each one from `## Build plan`, and put the tot
 ## Phase 6: Build, check fidelity, fix
 
 ```bash
-node <skill-dir>/scripts/build.mjs <dir>
+node <skill-dir>/scripts/build.mjs <dir> --no-strict
 ```
 
 - **Errors** stop the build: fix and run again.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: node build.mjs <dir> [--out <page.html>] [--strict]
+// Usage: node build.mjs <dir> [--out <page.html>] [--no-strict]
 //
 // <dir> holds current.json (required), after.json and change.json. Validates
 // both blueprints with unfold's checker, compares them, and writes one
@@ -22,12 +22,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const OWN_ASSETS = join(here, "..", "assets");
 
 const args = process.argv.slice(2);
-const strict = args.includes("--strict");
+// Warnings fail by default; --no-strict lets them pass (--strict is still accepted).
+const strict = !args.includes("--no-strict");
 const outIdx = args.indexOf("--out");
 const outArg = outIdx >= 0 ? args[outIdx + 1] : undefined;
 const dirArg = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--out");
 if (!dirArg) {
-  console.error("usage: node build.mjs <dir> [--out <page.html>] [--strict]");
+  console.error("usage: node build.mjs <dir> [--out <page.html>] [--no-strict]");
   process.exit(2);
 }
 const dir = resolve(dirArg);
@@ -82,7 +83,7 @@ if (after) {
   if (extra.errors.length || (strict && extra.warnings.length)) failed = true;
 }
 if (failed) {
-  console.error("not built: fix the errors above");
+  console.error("not built: fix the errors and warnings above (--no-strict lets warnings through)");
   process.exit(1);
 }
 

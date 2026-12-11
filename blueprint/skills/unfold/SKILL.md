@@ -19,8 +19,8 @@ Request: `$ARGUMENTS`
 - `references/full-depth.md`: how to cover a large design document in full. Read it only at full depth.
 - `scripts/outdir.mjs <slug> [--dir <folder>] [--list]`: decides where the files go and creates the folder.
 - `scripts/size.mjs <path>...`: counts the subject's source lines and says whether one page explains it or the guide splits into modules.
-- `scripts/build.mjs <blueprint.json> <out.html>`: validates, then renders. For a guide split into modules, builds every page of it.
-- `scripts/validate.mjs <blueprint.json>`: validates only.
+- `scripts/build.mjs <blueprint.json> <out.html> [--no-strict]`: validates, then renders. Warnings fail the build unless `--no-strict`. For a guide split into modules, builds every page of it.
+- `scripts/validate.mjs <blueprint.json> [--no-strict]`: validates only.
 - `assets/`: the renderer (`template.html`, `layout.js`) and `blueprint.schema.json`.
 
 Run scripts with `node` (version 18 or later) from this skill's directory, or pass absolute paths. If `node` is missing, tell the user that the skill needs Node 18+ and stop.
@@ -115,7 +115,7 @@ Write for the audience: short sentences, active voice, concrete names. Explain a
 ## Phase 4: Build and fix
 
 ```bash
-node <skill-dir>/scripts/build.mjs <blueprint> <page>
+node <skill-dir>/scripts/build.mjs <blueprint> <page> --no-strict
 ```
 
 - **Errors** stop the build. Fix them and run again.

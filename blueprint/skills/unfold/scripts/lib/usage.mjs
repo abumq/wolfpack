@@ -311,7 +311,7 @@ export function recordCounted(counted) {
 // Builds again the pages of an unfold or research run once its usage is
 // recorded, so that the Sources tab names the models of the run that made the
 // page. Each page is built as it was: the same blueprint and the same page path,
-// and only when that page exists. A guide split into modules builds once.
+// with warnings allowed as the skills allow them, and only when that page exists. A guide split into modules builds once.
 // Returns the blueprints built.
 export function rebuildPages(counted, { build = join(here, "..", "build.mjs") } = {}) {
   if (!counted || counted.skill === "preview" || !Array.isArray(counted.pages)) return [];
@@ -328,7 +328,7 @@ export function rebuildPages(counted, { build = join(here, "..", "build.mjs") } 
     done.add(key);
     const page = out || join(dirname(root || blueprint), "index.html");
     if (!existsSync(blueprint) || !existsSync(page)) continue;
-    const r = spawnSync(process.execPath, [build, blueprint, ...(out ? [out] : [])], { stdio: "ignore", timeout: 20000 });
+    const r = spawnSync(process.execPath, [build, blueprint, ...(out ? [out] : []), "--no-strict"], { stdio: "ignore", timeout: 20000 });
     if (r.status === 0) built.push(blueprint);
   }
   return built;

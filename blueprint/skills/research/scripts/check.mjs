@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// Usage: node check.mjs <research.md> [--strict]
+// Usage: node check.mjs <research.md> [--no-strict]
 // Checks a research dossier before unfold turns it into a blueprint.
-// Exits 1 on errors, or on warnings with --strict.
+// Exits 1 on errors, or on warnings unless --no-strict.
 
 import { checkDossier, readDossier, report } from "./lib/dossier.mjs";
 
 const args = process.argv.slice(2);
-const strict = args.includes("--strict");
+// Warnings fail by default; --no-strict lets them pass (--strict is still accepted).
+const strict = !args.includes("--no-strict");
 const file = args.find((a) => !a.startsWith("--"));
 if (!file) {
-  console.error("usage: node check.mjs <research.md> [--strict]");
+  console.error("usage: node check.mjs <research.md> [--no-strict]");
   process.exit(2);
 }
 let result;
