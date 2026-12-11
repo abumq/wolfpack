@@ -2,10 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [0.10.2] - 2026-12-12
+## [1.0.0] - 2026-12-12
+
+The first stable release. The blueprint format, the change format of `preview`, the design format of `reconstruct` and the research dossier are stable from here: a change that breaks a file written by 1.x needs a new major version.
 
 ### Added
 
+- Screenshots of each example, in dark mode, beside its files and under Examples in the README.
 - The Sources tab shows, under Generated, the models that the latest recorded run used, the one that wrote the most first: "Claude Opus 5.5", with the model id in its tooltip. The plugin's Stop hook records the run after the page is built, so it now builds the run's pages again, each to the same path, once the run is recorded.
 
 ### Changed
