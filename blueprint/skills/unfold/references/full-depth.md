@@ -19,7 +19,7 @@ awk '/^#{1,4} /{if(h)printf "%6d %7d  %s\n",s,b,h; h=$0; s=NR; b=0} {b+=length($
 
 ## 2. Read it with sub-agents
 
-Split the headings into groups of whole sections, about 80 KB each, keeping a section with its subsections. Give each group to one sub-agent (the Explore agent where available), at most 6 at a time; send more in waves. Brief each one:
+Split the headings into groups of whole sections, about 80 KB each, keeping a section with its subsections. Give each group to one sub-agent (a read-only search agent where available), at most 6 at a time; send more in waves. Brief each one:
 
 > Read lines <from>-<to> of <scratch>/doc.md, sections <names>. Don't read outside them.
 > Report each fact on one line as `<kind> | <claim> | §<section>`. Kinds: component, table (its key columns and the tables it depends on), setting, flow (the steps in order), dependency, number (the value and what it limits or costs), decision (its id if the document numbers it, title, why, alternatives, cost, and any ids it says it replaces or folds in), failure, status (a status column and its values), access, open.

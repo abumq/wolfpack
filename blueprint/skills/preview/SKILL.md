@@ -6,7 +6,7 @@ argument-hint: "<what to explain> --against=<PR | branch | commit> [--base <ref>
 
 # What a change does to a system
 
-Build one guide of a system, the way `blueprint:unfold` does, then a small second pass with a change applied. The page gets a control in the header: **Current** (the system on the base branch), **After** (the system once the change is merged) and **After + marks** (After, with new, changed and removed parts marked and a "What this change does" overview).
+Build one guide of a system, the way the `unfold` skill does, then a small second pass with a change applied. The page gets a control in the header: **Current** (the system on the base branch), **After** (the system once the change is merged) and **After + marks** (After, with new, changed and removed parts marked and a "What this change does" overview).
 
 You write blueprints (JSON); the scripts compare and render them. You never hand-write the HTML. This skill uses `unfold`'s blueprint format, checker and renderer as they are.
 

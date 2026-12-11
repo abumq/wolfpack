@@ -35,7 +35,7 @@ A reason found only in history is `evidenced` with the commit or PR as its refer
 
 ## Sub-agent brief
 
-For a subject with more than one area, or a huge system with several selected subsystems, split extraction across parallel sub-agents (for example the Explore agent), one per subsystem or area. Give each this brief:
+For a subject with more than one area, or a huge system with several selected subsystems, split extraction across parallel sub-agents (read-only search agents where available), one per subsystem or area. Give each this brief:
 
 > Subject: <subject>. Area: <subsystem or area>, paths: <paths>.
 > You are collecting facts so that another engineer can rebuild this area with no access to the code.

@@ -1,6 +1,6 @@
 # blueprint
 
-Claude Code skills that turn a codebase, or the published record of a system, into **one interactive HTML page** that explains how a system works: its parts, how data moves between them, why it's built that way, and what breaks when a part fails.
+Agent skills for Claude Code, Codex and GitHub Copilot that turn a codebase, or the published record of a system, into **one interactive HTML page** that explains how a system works: its parts, how data moves between them, why it's built that way, and what breaks when a part fails.
 
 | Command | You get |
 |---|---|
@@ -13,14 +13,39 @@ See the made-up examples, with screenshots, under [Examples](#examples).
 
 ## Install
 
+You need Node.js 18 or later. Each agent also picks the skills on its own when you ask it to explain, diagram or compare a system.
+
+### Claude Code
+
 ```text
 /plugin marketplace add abumq/wolfpack
 /plugin install blueprint@wolfpack
 ```
 
-You need Node.js 18 or later. Claude also picks the skills on its own when you ask it to explain, diagram or compare a system.
+The commands are `/blueprint:unfold`, `/blueprint:preview`, `/blueprint:reconstruct` and `/blueprint:research`.
 
-Without the plugin, symlink `skills/unfold` into `~/.claude/skills/` (and `preview`, `reconstruct` or `research` beside it: they need `unfold`). The commands are then `/unfold`, `/preview`, `/reconstruct` and `/research`, with no session titles or cost records, which come from the plugin's hooks.
+Without the plugin, symlink `skills/unfold` into `~/.claude/skills/` (and `preview`, `reconstruct` or `research` beside it: they need `unfold`). The commands are then `/unfold`, `/preview`, `/reconstruct` and `/research`.
+
+### Codex and GitHub Copilot
+
+Both read skills from `~/.agents/skills/`. Clone the repository and link the skills there:
+
+```bash
+git clone https://github.com/abumq/wolfpack.git ~/wolfpack
+```
+
+```bash
+mkdir -p ~/.agents/skills && for s in unfold preview reconstruct research; do ln -s ~/wolfpack/blueprint/skills/$s ~/.agents/skills/$s; done
+```
+
+Keep the four side by side: `preview`, `reconstruct` and `research` use `unfold`'s scripts. To share them with one repository instead, put them in its `.agents/skills/` folder. Copilot also reads `.github/skills/`, `~/.copilot/skills/` and `~/.claude/skills/`. Run `git pull` in `~/wolfpack` to update.
+
+- **Codex:** mention the skill with `$`, for example `$unfold how does billing turn usage into invoices?`, or pick it from `/skills`.
+- **Copilot:** use it as a slash command, for example `/unfold how does billing turn usage into invoices?`. In the CLI, `/skills list` shows what is installed.
+
+### What only the Claude Code plugin adds
+
+Its hooks set the session title and, after each run, record its tokens, sub-agents and estimated cost in the blueprint, and show the models that built a page in its Sources tab. Installed any other way, the skills do everything else the same.
 
 ## Examples
 
@@ -31,6 +56,8 @@ Without the plugin, symlink `skills/unfold` into `~/.claude/skills/` (and `previ
 /blueprint:reconstruct services/billing --target portable
 /blueprint:research how does Slack deliver messages to every open client?
 ```
+
+In Codex, write `$unfold` instead of `/blueprint:unfold`; in Copilot, `/unfold`.
 
 Each folder in [`examples/`](examples) holds a made-up system's source files and the page built from them. Build them all with `npm run example:unfold` (and `example:modules`, `example:preview`, `example:reconstruct`, `example:research`), then open each folder's `index.html`.
 
@@ -92,7 +119,7 @@ Find with `/`, step with `←` `→`, present with `P`. `unfold` and `preview` p
 - **Big systems split into modules.** Over 60k source lines, `unfold` makes an overview page plus one page per module, linked by a sidebar, and asks which modules to explain.
 - **Files go in `.blueprint/<slug>/`**, which git ignores. Set `BLUEPRINT_DIR` (for example `docs/architecture`) to keep them somewhere you commit.
 - **Run the same request again to refresh.** Only what changed in the code is updated.
-- **Each run records its cost.** Tokens by model and an estimated cost at API list prices go in the blueprint (`generated.runs`), or in `change.json` for `preview`. Set `BLUEPRINT_NO_USAGE=1` to turn it off.
+- **Each run records its cost** with the Claude Code plugin. Tokens by model and an estimated cost at API list prices go in the blueprint (`generated.runs`), or in `change.json` for `preview`. Set `BLUEPRINT_NO_USAGE=1` to turn it off.
 - **Your checkout is never touched.** `preview` reads both sides from temporary git worktrees.
 - **`research` needs web access and shows its evidence.** It writes a research dossier (`research.md`, beside the blueprint) where each claim cites its sources and says whether a source states it or it is inferred, then lists what the sources don't say. The page says it comes from published sources only. It describes the public record, not the system's internal design.
 - **`reconstruct` sizes the system first.** Over 60k lines, you pick subsystems; over 600k, it asks you to narrow the scope.

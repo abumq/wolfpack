@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-12
+
+### Added
+
+- Install steps for Codex and GitHub Copilot in the README: link the four skills into `~/.agents/skills/`, which both read, and call them with `$unfold` in Codex or `/unfold` in Copilot. The Claude Code plugin's hooks (session titles, usage records and the models in Sources) don't come with them.
+
+### Changed
+
+- The skills no longer name Claude-only things: sub-agents are "read-only search agents where available" instead of the Explore agent, `BLUEPRINT_DIR` is an environment variable with the Claude Code setting as one example, and the skills name each other as "the `unfold` skill" rather than by the plugin command.
+
 ## [1.0.1] - 2026-12-12
 
 ### Changed

@@ -6,7 +6,7 @@ argument-hint: "<system, feature or design topic> [--depth summary|full] [--out 
 
 # Research a system design
 
-Reconstruct how a system is built from what its owners and credible others have published, then hand that reconstruction to `blueprint:unfold`, which turns it into its usual interactive guide.
+Reconstruct how a system is built from what its owners and credible others have published, then hand that reconstruction to the `unfold` skill, which turns it into its usual interactive guide.
 
 Your job here is the research: find the sources, extract what they establish, cross-check it, and put it together into one coherent account of how the system is built, with each claim marked as verified, inferred or unknown. You write that account as a **research dossier** (Markdown). unfold then does what it always does with a design document: it writes the blueprint (`blueprint.json`), and its scripts validate and render the page. You never write the HTML, and you don't repeat unfold's work here.
 
@@ -25,7 +25,7 @@ Run scripts with `node` 18 or later, by absolute path. If `node` is missing, say
 ## Phase 0: Scope
 
 1. **Subject.** The system, feature or design topic, and the question behind it. "Slack message delivery" could mean the path from send to every open client, push notifications, or storage and search; if it is unclear which, ask. The default is the core path a user would name first (here, from send to every open client), with the rest out of scope.
-2. **Code check.** If the user has the code (the current repository is the subject, or they name a path), this is the wrong skill: suggest `blueprint:unfold`, which reads code, and stop unless they still want published sources only. A component whose code the owner published is fine: its repository is a tier 1 source for that component.
+2. **Code check.** If the user has the code (the current repository is the subject, or they name a path), this is the wrong skill: suggest the `unfold` skill, which reads code, and stop unless they still want published sources only. A component whose code the owner published is fine: its repository is a tier 1 source for that component.
 3. **Audience, depth, slug** as unfold's phase 0. The page is one page: research sources rarely support more than 16 parts. If the subject needs more, offer two or three narrower subjects instead.
 4. **Session title.** `Blueprint research: <summary>`, at most 60 characters. Set it if you have a tool for that.
 5. **Folder.** Run `node <skill-dir>/../unfold/scripts/outdir.mjs <slug>`, plus `--dir <folder>` only when the user named one. It prints `dir`, `blueprint`, `page` and `exists`. The dossier goes at `<dir>/research.md`.

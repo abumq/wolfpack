@@ -5,7 +5,7 @@
 <h1 align="center">Wolfpack</h1>
 
 <p align="center">
-  A plugin marketplace for Claude Code agent skills.
+  A plugin marketplace for Claude Code agent skills. The skills also work in Codex and GitHub Copilot.
 </p>
 
 | Skill | What it does |

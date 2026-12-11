@@ -1,6 +1,6 @@
 # Research dossier format
 
-The dossier (`research.md`) is what `blueprint:research` hands to `blueprint:unfold`. It is a design document in which every line says how sure it is and what it rests on. `scripts/check.mjs` checks it. `examples/photo-sharing-research/research.md` in the repository is a complete example.
+The dossier (`research.md`) is what the `research` skill hands to the `unfold` skill. It is a design document in which every line says how sure it is and what it rests on. `scripts/check.mjs` checks it. `examples/photo-sharing-research/research.md` in the repository is a complete example.
 
 The dossier is also the record a reader checks the page against, so keep it next to the blueprint.
 

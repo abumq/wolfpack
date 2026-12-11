@@ -295,7 +295,7 @@ Build from the overview blueprint, or from any module blueprint: the build check
 
 ## generated.evidence
 
-What the facts were checked against. Leave it out (or `"code"`) for a blueprint built from a repository. `"public-sources"` marks a blueprint that `blueprint:research` built from published documents, with no access to the code:
+What the facts were checked against. Leave it out (or `"code"`) for a blueprint built from a repository. `"public-sources"` marks a blueprint that the `research` skill built from published documents, with no access to the code:
 
 - Each `generated.sources` entry is `{label, url}`, and the label starts with the source's id from the research dossier: `"S3 · Engineering blog: How we deliver messages (2023)"`.
 - A node cites its sources with `detail.links` (`{label: "S3 · …", url}`), not `files`. The checker warns about a node, actor aside, that links no source and is not `inferred`, and about a decision or failure with no `source` that is not `inferred`. A `source` names the ids: `"S3, S7"`.
@@ -306,7 +306,7 @@ What the facts were checked against. Leave it out (or `"code"`) for a blueprint 
 
 ## generated.runs
 
-The plugin's Stop hook writes this; don't write it yourself. At the end of each turn that built the blueprint, it records what the unfold run used, counted from Claude Code's transcripts: from the `/blueprint:unfold` command (or the Skill call) to the end of that turn, sub-agents included. Then it builds the run's pages again, each to the same path, so that the Sources tab shows, under Generated, the models of the latest run, the one that wrote the most first. The page shows nothing else from it.
+The Claude Code plugin's Stop hook writes this; don't write it yourself. The skills installed on their own, or in another agent, record nothing. At the end of each turn that built the blueprint, it records what the unfold run used, counted from Claude Code's transcripts: from the `/blueprint:unfold` command (or the Skill call) to the end of that turn, sub-agents included. Then it builds the run's pages again, each to the same path, so that the Sources tab shows, under Generated, the models of the latest run, the one that wrote the most first. The page shows nothing else from it.
 
 ```json
 "runs": [{

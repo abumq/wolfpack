@@ -89,7 +89,7 @@ Don't reconstruct, and don't quietly pick a part yourself. Tell the user, in a s
 - the size (source lines, files, the main languages) and the limit;
 - that a design that size can't be held, checked or built from as one piece;
 - the `largest` folders from the output, with their sizes, as candidate scopes;
-- how to run it again, for example `/blueprint:reconstruct <area> ` with a narrower subject.
+- how to run it again: the `reconstruct` skill with a narrower subject, for example `/blueprint:reconstruct <area>` in Claude Code.
 
 Then stop.
 

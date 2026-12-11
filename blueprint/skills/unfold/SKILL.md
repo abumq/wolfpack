@@ -74,7 +74,7 @@ A design document gives you the components, flows and decisions without reading 
 3. Note each claim that the code can confirm: names, schedules, concurrency, limits, retention, table names, statuses, retries, permissions.
 4. Go to phase 2 in **verify mode**: confirm the noted claims and find the file and line for each component. Don't explore beyond that.
 
-**A research dossier** (its first line is `<!-- blueprint:research dossier -->`, written by `blueprint:research`) describes a system whose code you don't have. Don't run `size.mjs` or phase 2. Every claim in it is already marked `[V]` (a source states it), `[I]` (inferred) or a gap. Write the blueprint as `references/blueprint-format.md` says under `generated.evidence`: no `generated.commit` or `generated.branch`, source links instead of files, `"inferred": true` for each `[I]` claim, a caveat for each gap and conflict, and nothing the dossier doesn't contain. Leave a decision's `alternatives` or `cost`, or a failure's `recovery` or `detect`, out when the dossier doesn't give it, even if you could find it in a source.
+**A research dossier** (its first line is `<!-- blueprint:research dossier -->`, written by the `research` skill) describes a system whose code you don't have. Don't run `size.mjs` or phase 2. Every claim in it is already marked `[V]` (a source states it), `[I]` (inferred) or a gap. Write the blueprint as `references/blueprint-format.md` says under `generated.evidence`: no `generated.commit` or `generated.branch`, source links instead of files, `"inferred": true` for each `[I]` claim, a caveat for each gap and conflict, and nothing the dossier doesn't contain. Leave a decision's `alternatives` or `cost`, or a failure's `recovery` or `detect`, out when the dossier doesn't give it, even if you could find it in a source.
 
 If the document and the code disagree, the code wins. Put the disagreement in `caveats`. If the code doesn't exist yet (a design for future work), mark those parts `"inferred": true` and set `generated.basis` to say so.
 
@@ -91,7 +91,7 @@ Skip to verify mode if phase 1 ran. Otherwise, follow `references/discovery.md`:
 7. Collect the **status columns** and enums that drive a flow. These become lifecycles.
 8. Collect the access rules: who can trigger or see what.
 
-For a large codebase, run up to 4 parallel sub-agents (for example the Explore agent) if your environment has them. Split the work by area (deploy config, data layer, async processing, API and UI) and give each the brief in `references/discovery.md`. Merge their facts yourself.
+For a large codebase, run up to 4 parallel sub-agents (read-only search agents where your environment has them) if your environment has sub-agents. Split the work by area (deploy config, data layer, async processing, API and UI) and give each the brief in `references/discovery.md`. Merge their facts yourself.
 
 **Fact format.** Record every fact as `claim | file:line`. A fact without a file reference is `inferred`.
 
@@ -144,7 +144,7 @@ Fix the blueprint for each question it can't answer, then build again. At full d
 
 1. **The page**, as a clickable link to the file: `[index.html](<absolute path of page>)`, using the `page` path from phase 0 exactly. Never only the folder. For a guide split into modules, this is the overview page; the sidebar reaches the rest.
 2. **A 3-line summary**: the depth used, the parts, the flows, and anything marked inferred. For modules: the modules, with what each covers.
-3. **Where the files are and why**: the `from` value of phase 0. For the default folder, add one line: the folder is ignored by git; to keep diagrams in a folder that is committed, set `BLUEPRINT_DIR` (for example `"env": {"BLUEPRINT_DIR": "docs/architecture"}` in `.claude/settings.json`) or ask for a folder in the request.
+3. **Where the files are and why**: the `from` value of phase 0. For the default folder, add one line: the folder is ignored by git; to keep diagrams in a folder that is committed, set the `BLUEPRINT_DIR` environment variable (for example to `docs/architecture`; in Claude Code, `"env": {"BLUEPRINT_DIR": "docs/architecture"}` in `.claude/settings.json`) or ask for a folder in the request.
 4. **End with two next steps**, opening the page first:
    - **Open locally** (the primary step): open the page in the user's browser. On a yes, run `open <page>` on macOS, `xdg-open <page>` on Linux or `start "" "<page>"` on Windows. With a tool that opens or previews a local file, use that instead.
    - **Publish** (the secondary step), only when a tool to publish an artifact or page is available. Don't publish without a yes: a diagram can expose internal architecture. The page makes no network requests, so it works as an artifact.
