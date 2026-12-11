@@ -56,7 +56,7 @@ h1 .tag{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--acc
 button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .canvas{position:relative}
 .svgbox{overflow:auto;touch-action:pan-x pan-y}
-.svgbox.zoomed{cursor:grab}
+.board:not(.seq):not(.anim) .svgbox.pannable,.board:not(.seq):not(.anim) .svgbox.pannable #diagram *{cursor:grab}.svgbox.zoomed{touch-action:none}
 .svgbox.grabbing,.svgbox.grabbing *{cursor:grabbing!important}
 svg#diagram{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
 svg#seq{display:block;width:100%;height:auto;margin:0 auto}
@@ -333,7 +333,6 @@ body.present .modnav{display:none}
       <p class="sub" id="subtitle"></p>
     </div>
     <div class="meta">
-      <span id="genmeta"></span>
       <button class="icon-btn" id="find" title="Find a component, table, step or term (/)">Find<kbd>/</kbd></button>
       <button class="icon-btn" id="present" title="Present mode, full screen (P)" aria-pressed="false">Present</button>
       <button class="icon-btn" id="theme" title="Switch light or dark" aria-label="Switch light or dark"><svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
@@ -361,7 +360,7 @@ body.present .modnav{display:none}
         <div class="zoomctl" id="zoomctl">
           <button id="zout" title="Zoom out (-)" aria-label="Zoom out">&minus;</button>
           <button id="zfit" title="Fit the whole map (0)" aria-label="Fit">100%</button>
-          <button id="zin" title="Zoom in (+). Ctrl or Cmd and scroll also zooms; drag to pan." aria-label="Zoom in">+</button>
+          <button id="zin" title="Zoom in (+). Scroll to zoom where the pointer is; drag to pan." aria-label="Zoom in">+</button>
           <button id="zfull" title="Full screen (F)" aria-label="Full screen" aria-pressed="false">&#x26F6;</button>
         </div>
       </div>
@@ -512,8 +511,6 @@ function endName(end, html) {
 document.title = M.title || "System diagram";
 $("title").innerHTML = (M.tag ? `<span class="tag">${esc(M.tag)}</span>` : "") + esc(M.title || "System diagram");
 $("subtitle").textContent = M.subtitle || "";
-const g0 = M.generated || {};
-$("genmeta").textContent = [g0.date, g0.commit ? "@ " + String(g0.commit).slice(0, 10) : ""].filter(Boolean).join(" ");
 
 /* ---------- modules ---------- */
 // The build adds M.nav to each page of a guide split into modules. A page without it has no sidebar.
@@ -766,6 +763,7 @@ function applyVB() {
   svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
   if (!animActive()) zfit.textContent = Math.round(W / vb.w * 100) + "%";
   svgbox.classList.toggle("zoomed", vb.w < W - 1);
+  syncPannable();
 }
 function setVB(target, animate) {
   target = clampVB(target);
@@ -864,29 +862,52 @@ zfull.onclick = toggleFs;
 $("fsExit").onclick = () => { if (isPresent()) setPresent(false); else if (isFs()) toggleFs(); };
 if (Math.max(screen.width, screen.height) < 1100) zfull.hidden = true;
 function zoomed(f) { const w = vb.w * f, cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2; return {x: cx - w / 2, y: cy - w * H / W / 2, w, h: w * H / W}; }
+// The wheel zooms about the point under the pointer. Wheeling out of a map that
+// already fits scrolls the page instead, so the map never traps the reader.
+// A sideways wheel or swipe pans: the zoomed view first, then the box's own
+// scroll (the map is wider than a narrow box). Line and page wheel deltas
+// (Firefox) are turned into pixels first.
+const wheelPx = (ev, d) => d * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 400 : 1);
+const mapScale = () => Math.max(vb.w / svg.clientWidth, vb.h / (svg.clientHeight || svg.clientWidth * H / W));
+// Moves the view by (dx, dy) screen pixels; what the zoomed view can't take
+// scrolls the box. Returns whether anything moved.
+function panBy(dx, dy, from) {
+  from = from || {vb, left: svgbox.scrollLeft, top: svgbox.scrollTop};
+  const s = mapScale(), want = {x: from.vb.x + dx * s, y: from.vb.y + dy * s};
+  const before = {x: vb.x, y: vb.y, l: svgbox.scrollLeft, t: svgbox.scrollTop};
+  setVB({x: want.x, y: want.y, w: from.vb.w, h: from.vb.h}, false);
+  svgbox.scrollLeft = from.left + (want.x - vb.x) / s;
+  svgbox.scrollTop = from.top + (want.y - vb.y) / s;
+  return vb.x !== before.x || vb.y !== before.y || svgbox.scrollLeft !== before.l || svgbox.scrollTop !== before.t;
+}
 svgbox.addEventListener("wheel", (ev) => {
-  if (view === "seq" && board.classList.contains("seq")) return;
-  if (!(ev.ctrlKey || ev.metaKey)) return;
+  if (board.classList.contains("seq") || animActive()) return;
+  const dx = wheelPx(ev, ev.deltaX), dy = wheelPx(ev, ev.deltaY);
+  if (Math.abs(dx) > Math.abs(dy)) { if (panBy(dx, 0)) ev.preventDefault(); return; }
+  if (dy > 0 && vb.w >= W - 1) return;
   ev.preventDefault();
-  zoomAt(Math.exp(ev.deltaY * 0.0025), toSvg(ev.clientX, ev.clientY));
+  zoomAt(Math.exp(dy * 0.0025), toSvg(ev.clientX, ev.clientY));
 }, {passive: false});
+// The map can be dragged when zoomed in or when it is bigger than its box.
+function canPan() { return vb.w < W - 1 || svgbox.scrollWidth > svgbox.clientWidth + 1 || svgbox.scrollHeight > svgbox.clientHeight + 1; }
+function syncPannable() { svgbox.classList.toggle("pannable", canPan()); }
+if (window.ResizeObserver) new ResizeObserver(syncPannable).observe(svgbox);
 let drag = null, suppressClick = false;
 svgbox.addEventListener("pointerdown", (ev) => {
-  if (ev.button !== 0 || vb.w >= W - 1 || board.classList.contains("seq")) return;
-  drag = {x: ev.clientX, y: ev.clientY, vb: Object.assign({}, vb), moved: false, id: ev.pointerId};
+  if (ev.button !== 0 || !canPan() || board.classList.contains("seq") || animActive()) return;
+  drag = {x: ev.clientX, y: ev.clientY, from: {vb: Object.assign({}, vb), left: svgbox.scrollLeft, top: svgbox.scrollTop}, moved: false, id: ev.pointerId};
 });
 window.addEventListener("pointermove", (ev) => {
   if (!drag || ev.pointerId !== drag.id) return;
   const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
   if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
   if (!drag.moved) { drag.moved = true; svgbox.classList.add("grabbing"); hideTip(); }
-  const s = Math.max(drag.vb.w / svg.clientWidth, drag.vb.h / (svg.clientHeight || svg.clientWidth * H / W));
-  setVB({x: drag.vb.x - dx * s, y: drag.vb.y - dy * s, w: drag.vb.w, h: drag.vb.h}, false);
+  panBy(-dx, -dy, drag.from);
 });
-window.addEventListener("pointerup", () => {
+["pointerup", "pointercancel"].forEach((t) => window.addEventListener(t, () => {
   if (drag && drag.moved) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); }
   drag = null; svgbox.classList.remove("grabbing");
-});
+}));
 svgbox.addEventListener("click", (ev) => { if (suppressClick) { ev.stopPropagation(); ev.preventDefault(); } }, true);
 function bboxOf(sets) {
   let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
@@ -1023,7 +1044,10 @@ const num = (v) => typeof v === "number" && Number.isFinite(v);
 window.addEventListener("message", (ev) => {
   const m = ev.data;
   if (ev.source !== animEl.contentWindow || !m || typeof m !== "object" || !animActive()) return;
-  if (m.type === "blueprint-wheel" && num(m.dy) && num(m.x) && num(m.y)) zoomAnim(Math.exp(-m.dy * 0.0025), {x: m.x, y: m.y}, false);
+  if (m.type === "blueprint-wheel" && num(m.dy) && num(m.x) && num(m.y)) {
+    if (num(m.dx) && Math.abs(m.dx) > Math.abs(m.dy)) setAZ({s: az.s, x: az.x - m.dx, y: az.y}, false);
+    else zoomAnim(Math.exp(-m.dy * 0.0025), {x: m.x, y: m.y}, false);
+  }
   else if (m.type === "blueprint-drag" && (m.phase === "up" || (num(m.x) && num(m.y)))) dragAnim(m.phase, m.x, m.y);
   else if (m.type === "blueprint-key" && typeof m.key === "string" && m.key.length < 20) {
     document.dispatchEvent(new KeyboardEvent("keydown", {key: m.key, ctrlKey: !!m.ctrlKey, metaKey: !!m.metaKey, altKey: !!m.altKey}));
@@ -1284,11 +1308,30 @@ function accessView() {
   }).join("") + "</tr>").join("") + "</tbody></table>";
   return h + block(a.note);
 }
+// The models of the latest recorded run (the plugin's Stop hook writes
+// generated.runs), the one that wrote the most first: "claude-opus-5-5" shows as
+// "Claude Opus 5.5", with the id in its tooltip.
+function modelName(id) {
+  const fast = / \(fast\)$/.test(id), base = id.replace(/ \(fast\)$/, "").replace(/\[.*\]$/, "");
+  const m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(base);
+  const name = m ? `Claude ${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}${m[3] ? "." + m[3] : ""}` : base;
+  return name + (fast ? " (fast)" : "");
+}
+function modelsOf(g) {
+  const runs = Array.isArray(g.runs) ? g.runs.filter((r) => r && r.models && typeof r.models === "object") : [];
+  const run = runs[runs.length - 1];
+  if (!run) return [];
+  return Object.entries(run.models)
+    .sort((a, b) => ((b[1] && b[1].output) || 0) - ((a[1] && a[1].output) || 0))
+    .map(([id]) => ({id, name: modelName(id)}));
+}
 function sourcesView() {
   const g = M.generated || {};
   let h = "<p class='eyebrow'>Provenance</p><h2>Sources and caveats</h2>";
   const rows = [];
   if (g.date) rows.push(["Generated", esc(g.date)]);
+  const models = modelsOf(g);
+  if (models.length) rows.push([models.length > 1 ? "Models" : "Model", models.map((m) => `<span title="${esc(m.id)}">${esc(m.name)}</span>`).join(", ")]);
   if (g.commit && !FROM_SOURCES) rows.push(["Commit", `<code>${esc(g.commit)}</code>`]);
   if (g.branch && !FROM_SOURCES) rows.push(["Branch", `<code>${esc(g.branch)}</code>`]);
   if (g.basis) rows.push(["Built from", esc(g.basis)]);

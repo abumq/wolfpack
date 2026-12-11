@@ -67,7 +67,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "description": "What one unfold run used, written by the plugin's Stop hook. Not shown on the page.",
+            "description": "What one unfold run used, written by the plugin's Stop hook. The page shows the models of the latest run in its Sources tab.",
             "properties": {
               "id": {
                 "type": "string",

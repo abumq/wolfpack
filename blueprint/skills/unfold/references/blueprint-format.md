@@ -242,7 +242,7 @@ Most blueprints have none. Add one only when a scenario is about movement over t
 - `flows`: the flows that show it. Leave it out to show it on the overview. A flow shows at most one animation.
 - It runs in a sandboxed frame with no network access: inline its styles and scripts, and use no CDN, font or image URL. The build warns about a network reference and scans the file for secrets like the blueprint.
 - Make it play on its own and loop; the reader has no controls for it. Respect `prefers-reduced-motion`.
-- The build adds a small script to the file that passes Ctrl or Cmd and scroll, a drag while zoomed in, and key presses to the page, so the reader can zoom, pan and step from inside the frame. Don't stop these events in the animation, and don't use the page's keys (arrows, Space, A, S, F, P, +, -, 0, 1 to 9) for anything else.
+- The build adds a small script to the file that passes the wheel, a drag while zoomed in, and key presses to the page, so the reader can zoom, pan and step from inside the frame. Don't stop these events in the animation, and don't use the page's keys (arrows, Space, A, S, F, P, +, -, 0, 1 to 9) for anything else.
 - The page sends its theme when the frame loads and when the reader switches it. Follow it with `addEventListener("message", (e) => { if (e.data && e.data.type === "blueprint-theme") document.documentElement.dataset.theme = e.data.theme; })`, and style both themes.
 - A question opens it with `"show": "anim:<id>"`.
 
@@ -306,7 +306,7 @@ What the facts were checked against. Leave it out (or `"code"`) for a blueprint 
 
 ## generated.runs
 
-The plugin's Stop hook writes this; don't write it yourself. At the end of each turn that built the blueprint, it records what the unfold run used, counted from Claude Code's transcripts: from the `/blueprint:unfold` command (or the Skill call) to the end of that turn, sub-agents included. The page doesn't show it.
+The plugin's Stop hook writes this; don't write it yourself. At the end of each turn that built the blueprint, it records what the unfold run used, counted from Claude Code's transcripts: from the `/blueprint:unfold` command (or the Skill call) to the end of that turn, sub-agents included. Then it builds the run's pages again, each to the same path, so that the Sources tab shows, under Generated, the models of the latest run, the one that wrote the most first. The page shows nothing else from it.
 
 ```json
 "runs": [{

@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.10.2] - 2026-12-12
+
+### Added
+
+- The Sources tab shows, under Generated, the models that the latest recorded run used, the one that wrote the most first: "Claude Opus 5.5", with the model id in its tooltip. The plugin's Stop hook records the run after the page is built, so it now builds the run's pages again, each to the same path, once the run is recorded.
+
+### Changed
+
+- The mouse wheel or a trackpad scroll zooms the map and the animation, about the point under the pointer, with no Ctrl or Cmd needed. Wheeling out when they are not zoomed in scrolls the page as before. Ctrl or Cmd and scroll, and a trackpad pinch, still zoom.
+- While the map or the animation is zoomed in, the hand cursor shows over everything in it, its parts included, and turns to a closed hand while you drag to pan. A finger drag pans on a touch screen too, instead of scrolling the page.
+- A sideways wheel or swipe pans the zoomed map, and scrolls the map's box when the map is wider than it. The map can also be dragged at 100% when it is bigger than its box, for example in a narrow window.
+
+### Removed
+
+- The date and commit beside Find in the top bar. The Sources tab already shows them, with the branch.
+
 ## [0.10.1] - 2026-12-11
 
 ### Changed

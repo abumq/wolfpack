@@ -10,6 +10,7 @@
 // recorded like an unfold run. Its sub-agents
 // are the transcripts in <session>/subagents/ that started after it.
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -91,7 +92,14 @@ const expand = (p, home) => (p === "~" ? home : p.startsWith("~/") ? join(home, 
 // What a skill's build.mjs ran on after the start index: blueprint files for
 // unfold, comparison folders for preview.
 export function builtBlueprints(entries, from, skill = "unfold", home = process.env.HOME || "") {
-  const built = new Set();
+  return builtPages(entries, from, skill, home).map((p) => p.blueprint);
+}
+
+// The same, with the page each build wrote when its command named one:
+// [{ blueprint, out }], out null for the default index.html beside the blueprint.
+// The last build of a blueprint wins.
+export function builtPages(entries, from, skill = "unfold", home = process.env.HOME || "") {
+  const built = new Map();
   const script = new RegExp(`${skill}\\/scripts\\/build\\.mjs`);
   for (const e of entries.slice(from)) {
     for (const b of toolUses(e)) {
@@ -104,14 +112,17 @@ export function builtBlueprints(entries, from, skill = "unfold", home = process.
         if (ws[i].w === "cd" && ws[i + 1] && ws[i + 1].w) cwd = resolve(cwd, expand(ws[i + 1].w, home));
         if (!ws[i].w || !BUILD.test(ws[i].w) || !script.test(ws[i].w)) continue;
         const rest = ws.slice(i + 1);
-        const arg = rest.find((x, j) => x.op || (x.w && !x.w.startsWith("--") && !(rest[j - 1] && rest[j - 1].w === "--out")));
-        if (!arg || arg.op) continue;
-        const p = expand(arg.w, home);
-        built.add(isAbsolute(p) ? p : resolve(cwd, p));
+        const end = rest.findIndex((x) => x.op);
+        const positional = (end < 0 ? rest : rest.slice(0, end)).filter((x, j, a) => x.w && !x.w.startsWith("--") && !(a[j - 1] && a[j - 1].w === "--out"));
+        if (!positional.length) continue;
+        const abs = (w) => { const p = expand(w, home); return isAbsolute(p) ? p : resolve(cwd, p); };
+        const blueprint = abs(positional[0].w);
+        built.delete(blueprint);
+        built.set(blueprint, { blueprint, out: positional[1] ? abs(positional[1].w) : null });
       }
     }
   }
-  return [...built];
+  return [...built.values()];
 }
 
 const empty = () => ({ requests: 0, input: 0, output: 0, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0 });
@@ -207,8 +218,9 @@ export function countRun(transcriptPath, { sessionId, prices = PRICES } = {}) {
   const entries = readTranscript(transcriptPath, "blueprint:");
   const { index: start, skill } = findRunStart(entries);
   if (start < 0) return null;
-  const targets = builtBlueprints(entries, Math.max(start, lastPrompt(entries)), skill === "research" ? "unfold" : skill);
-  if (!targets.length) return null;
+  const pages = builtPages(entries, Math.max(start, lastPrompt(entries)), skill === "research" ? "unfold" : skill);
+  if (!pages.length) return null;
+  const targets = pages.map((p) => p.blueprint);
   const first = entries[start];
   const since = Date.parse(first.timestamp || 0) || 0;
   const last = [...entries].reverse().find((e) => e.timestamp);
@@ -227,7 +239,7 @@ export function countRun(transcriptPath, { sessionId, prices = PRICES } = {}) {
     s.agents++;
   }
   const modules = Object.fromEntries(Object.entries(shares).map(([mid, s]) => [mid, entry(s.models, s.agents)]));
-  return { skill, targets, total: entry(total, agents.length), modules };
+  return { skill, targets, pages, total: entry(total, agents.length), modules };
 }
 
 // Puts a run into generated.runs of a blueprint file, or into runs at the top of a
@@ -294,4 +306,30 @@ export function recordCounted(counted) {
     }
   }
   return written;
+}
+
+// Builds again the pages of an unfold or research run once its usage is
+// recorded, so that the Sources tab names the models of the run that made the
+// page. Each page is built as it was: the same blueprint and the same page path,
+// and only when that page exists. A guide split into modules builds once.
+// Returns the blueprints built.
+export function rebuildPages(counted, { build = join(here, "..", "build.mjs") } = {}) {
+  if (!counted || counted.skill === "preview" || !Array.isArray(counted.pages)) return [];
+  const done = new Set(), built = [];
+  for (const { blueprint, out } of counted.pages) {
+    let root = null;
+    try {
+      root = findRoot(blueprint);
+    } catch {
+      /* not part of a set */
+    }
+    const key = root || blueprint;
+    if (done.has(key)) continue;
+    done.add(key);
+    const page = out || join(dirname(root || blueprint), "index.html");
+    if (!existsSync(blueprint) || !existsSync(page)) continue;
+    const r = spawnSync(process.execPath, [build, blueprint, ...(out ? [out] : [])], { stdio: "ignore", timeout: 20000 });
+    if (r.status === 0) built.push(blueprint);
+  }
+  return built;
 }

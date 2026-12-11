@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { addUsage, builtBlueprints, costOf, countRun, findRunStart, priceOf, recordCounted } from "../skills/unfold/scripts/lib/usage.mjs";
+import { addUsage, builtBlueprints, builtPages, costOf, countRun, findRunStart, priceOf, rebuildPages, recordCounted } from "../skills/unfold/scripts/lib/usage.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const hook = join(root, "hooks", "record-usage.mjs");
@@ -92,6 +92,40 @@ test("build commands give the blueprint paths", () => {
   assert.deepEqual(builtBlueprints(entries, 0, "preview"), ["/repo/out"]);
   const out = [assistant("m5", 5, use({}), bash("node /p/skills/preview/scripts/build.mjs --out /tmp/page.html cmp/ --strict"))];
   assert.deepEqual(builtBlueprints(out, 0, "preview"), ["/repo/cmp"]);
+});
+
+test("build commands give the page each one wrote", () => {
+  const entries = [
+    assistant("m1", 1, use({}), bash("node /p/skills/unfold/scripts/build.mjs .blueprint/billing/blueprint.json .blueprint/billing/index.html --strict"), "claude-opus-5-5", "/repo"),
+    assistant("m2", 2, use({}), bash("node /p/skills/unfold/scripts/build.mjs docs/blueprint.json && open docs/index.html"), "claude-opus-5-5", "/repo"),
+  ];
+  assert.deepEqual(builtPages(entries, 0), [
+    { blueprint: "/repo/.blueprint/billing/blueprint.json", out: "/repo/.blueprint/billing/index.html" },
+    { blueprint: "/repo/docs/blueprint.json", out: null },
+  ]);
+});
+
+test("after recording, the run's pages are built again and name its models", () => {
+  const dir = tmp();
+  const guide = join(dir, "guide");
+  cpSync(join(root, "examples", "photo-sharing-unfold"), guide, { recursive: true, filter: (s) => !s.endsWith("index.html") });
+  const page = join(dir, "out", "page.html");
+  const build = join(root, "skills", "unfold", "scripts", "build.mjs");
+  execFileSync(process.execPath, [build, join(guide, "blueprint.json"), page], { stdio: "ignore" });
+  const path = session(dir, [
+    user("<command-name>/blueprint:unfold</command-name>", 0),
+    assistant("m1", 1, use({ output_tokens: 900 }), bash(`node ${build} ${guide}/blueprint.json ${page}`)),
+  ]);
+  const counted = countRun(path, { sessionId: SESSION });
+  assert.deepEqual(counted.pages, [{ blueprint: join(guide, "blueprint.json"), out: page }]);
+  assert.ok(!readFileSync(page, "utf8").includes('"runs"'));
+  recordCounted(counted);
+  assert.deepEqual(rebuildPages(counted), [join(guide, "blueprint.json")]);
+  assert.ok(readFileSync(page, "utf8").includes('"claude-opus-5-5"'), "the rebuilt page carries the run");
+  // A page that was never written is not made.
+  const gone = { ...counted, pages: [{ blueprint: join(guide, "blueprint.json"), out: join(dir, "missing.html") }] };
+  assert.deepEqual(rebuildPages(gone), []);
+  assert.deepEqual(rebuildPages({ ...counted, skill: "preview" }), []);
 });
 
 test("a run with modules records the total and each module's share", () => {
