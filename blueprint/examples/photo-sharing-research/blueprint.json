@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "title": "Example Photos: how an upload becomes a thumbnail",
+  "tag": "RESEARCH",
+  "subtitle": "Reconstructed from published sources. Example Photos and its sources are made up.",
+  "generated": {
+    "date": "2026-12-11",
+    "evidence": "public-sources",
+    "basis": "research.md: 5 published sources (4 primary), researched 2026-12-11. No access to the code.",
+    "sources": [
+      { "label": "S1 · How uploads work (Example Photos Engineering, 2024-03)", "url": "https://engineering.example.com/uploads" },
+      { "label": "S2 · Scaling thumbnails, talk (ExampleConf, 2019-06)", "url": "https://exampleconf.example.org/talks/42" },
+      { "label": "S3 · Example Photos rebuilds its media pipeline (Example Tech News, 2024-05)", "url": "https://news.example.net/media-pipeline" },
+      { "label": "S4 · Upload API reference (Example Photos Docs, 2025-01)", "url": "https://docs.example.com/api/uploads" },
+      { "label": "S5 · Incident: delayed thumbnails (Example Photos Status, 2024-08-14)", "url": "https://status.example.com/incidents/118" }
+    ]
+  },
+  "states": [
+    { "id": "bytes", "label": "Photo bytes", "color": "blue" },
+    { "id": "meta", "label": "Records and events", "color": "teal" },
+    { "id": "control", "label": "Requests", "color": "gray", "dashed": true }
+  ],
+  "overview": {
+    "title": "Upload straight to storage, process afterwards",
+    "text": "The sources describe a split between a small upload API and the heavy work. The API only hands out a signed upload URL and records the photo as pending; the app sends the bytes straight to object storage (S1, S4).\n\nWhen the upload completes, storage emits an event that starts processing (S1, S3). Thumbnails are made after the upload, in three sizes, and stored beside the original; the photo then becomes ready and is served through a CDN (S1). In 2019 a pool of workers did this from a queue (S2); the 2024 sources still mention the workers but don't describe them, so that part is inferred.",
+    "points": [
+      "Photo bytes never pass through the upload API (S1, S4).",
+      "Processing happens after the upload, so slow processing delays thumbnails, not uploads (S1, S5).",
+      "The photo row's status is what the app waits on: pending, then ready or failed (S1, S4).",
+      "The sources don't name the queue or say how the workers scale: see Caveats."
+    ]
+  },
+  "zones": [
+    { "id": "managed", "label": "Managed storage and delivery", "col": 2, "row": 0, "colSpan": 2, "rowSpan": 2, "style": "dashed" }
+  ],
+  "nodes": [
+    {
+      "id": "app", "kind": "ui", "title": "Photos app", "subtitle": "mobile and web",
+      "col": 0, "row": 1,
+      "detail": {
+        "summary": "Asks for an upload URL, sends the photo straight to storage, and loads images from the CDN.",
+        "links": [{ "label": "S1 · How uploads work", "url": "https://engineering.example.com/uploads" }]
+      }
+    },
+    {
+      "id": "api", "kind": "api", "title": "Upload API", "meta": "URL valid 15 min",
+      "col": 1, "row": 0,
+      "detail": {
+        "summary": "Hands the app a signed URL for object storage and records the photo as pending. It never receives the bytes.",
+        "facts": [{ "label": "Upload URL lifetime", "value": "15 minutes", "source": "S4 (2025)" }],
+        "decisions": ["direct-upload"],
+        "links": [
+          { "label": "S1 · How uploads work", "url": "https://engineering.example.com/uploads" },
+          { "label": "S4 · Upload API reference", "url": "https://docs.example.com/api/uploads" }
+        ]
+      }
+    },
+    {
+      "id": "workers", "kind": "worker", "title": "Thumbnail workers", "subtitle": "three sizes per photo",
+      "col": 1, "row": 2, "inferred": true,
+      "detail": {
+        "summary": "Make the thumbnails after an upload completes.",
+        "points": ["Inferred: S2 describes a worker pool reading a queue in 2019. S1 still says \"the thumbnail workers\" in 2024 but doesn't describe them."],
+        "decisions": ["process-after"],
+        "links": [
+          { "label": "S2 · Scaling thumbnails (2019)", "url": "https://exampleconf.example.org/talks/42" },
+          { "label": "S1 · How uploads work", "url": "https://engineering.example.com/uploads" }
+        ]
+      }
+    },
+    {
+      "id": "bucket", "kind": "bucket", "title": "Object storage", "subtitle": "originals and thumbnails",
+      "col": 2, "row": 1,
+      "detail": {
+        "summary": "Holds the original and three thumbnail sizes beside it. Emits an event when an upload completes.",
+        "links": [
+          { "label": "S1 · How uploads work", "url": "https://engineering.example.com/uploads" },
+          { "label": "S3 · Media pipeline rebuild", "url": "https://news.example.net/media-pipeline" }
+        ]
+      }
+    },
+    {
+      "id": "cdn", "kind": "external", "title": "CDN", "external": true,
+      "col": 3, "row": 1,
+      "detail": {
+        "summary": "Serves processed images to the app.",
+        "links": [{ "label": "S1 · How uploads work", "url": "https://engineering.example.com/uploads" }]
+      }
+    },
+    {
+      "id": "db", "kind": "store", "title": "Photo records", "subtitle": "technology not published",
+      "col": 2, "row": 2, "rowSpan": 2,
+      "detail": {
+        "summary": "One row per photo, with the status the app waits on.",
+        "links": [
+          { "label": "S1 · How uploads work", "url": "https://engineering.example.com/uploads" },
+          { "label": "S4 · Upload API reference", "url": "https://docs.example.com/api/uploads" }
+        ]
+      },
+      "tables": [
+        { "id": "photos", "name": "photo row", "columns": [{ "name": "status", "note": "pending, ready, failed" }] }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "app_api", "from": "app", "to": "api", "state": "control", "label": "ask for upload URL", "bidirectional": true },
+    { "id": "api_db", "from": "api", "to": "db.photos", "state": "meta", "label": "create as pending" },
+    { "id": "app_bucket", "from": "app", "to": "bucket", "state": "bytes", "label": "upload photo" },
+    { "id": "bucket_workers", "from": "bucket", "to": "workers", "state": "meta", "label": "upload event", "inferred": true,
+      "detail": { "summary": "S1 and S3 say an event starts processing. Who consumes it today, and over which queue, is not published." } },
+    { "id": "workers_bucket", "from": "workers", "to": "bucket", "state": "bytes", "label": "store thumbnails", "inferred": true },
+    { "id": "workers_db", "from": "workers", "to": "db.photos", "state": "meta", "label": "set status", "inferred": true },
+    { "id": "app_cdn", "from": "app", "to": "cdn", "state": "bytes", "label": "load images" },
+    { "id": "cdn_bucket", "from": "cdn", "to": "bucket", "state": "bytes", "label": "fetch", "inferred": true,
+      "detail": { "summary": "Inferred: the sources say images are served through the CDN and stored in object storage, but not that the CDN reads from it." } }
+  ],
+  "flows": [
+    {
+      "id": "upload", "title": "Upload a photo", "summary": "From tap to thumbnail, 5 steps",
+      "steps": [
+        { "title": "The app asks for an upload URL", "text": "The API returns a signed URL valid for 15 minutes and records the photo as pending (S1, S4).", "edges": ["app_api", "api_db"] },
+        { "title": "The photo goes straight to storage", "text": "The bytes bypass the API, so large photos don't tie up API servers (S1, S3).", "edges": ["app_bucket"] },
+        { "title": "Storage announces the upload", "text": "An event starts processing (S1, S3). The sources don't name the queue that carries it.", "edges": ["bucket_workers"] },
+        { "title": "Workers make the thumbnails", "text": "Three sizes, stored beside the original (S1). That workers do this today is inferred from the 2019 talk (S2).", "edges": ["workers_bucket", "workers_db"] },
+        { "title": "The app shows the photo", "text": "Once the photo is ready, the app loads it through the CDN (S1). How the CDN reaches storage is inferred.", "edges": ["app_cdn", "cdn_bucket"] }
+      ]
+    },
+    {
+      "id": "fail", "title": "Processing fails", "summary": "Three tries, then the user retries",
+      "steps": [
+        { "title": "Processing fails three times", "text": "The API reference says a photo that fails processing three times is marked failed (S4).", "edges": ["bucket_workers", "workers_db"] },
+        { "title": "The app offers a retry", "text": "The app sees the failed status and offers to upload again (S4).", "edges": ["app_api"] }
+      ]
+    }
+  ],
+  "decisions": [
+    { "id": "direct-upload", "title": "Upload straight to storage",
+      "why": "Large photos would tie up API servers if the bytes went through them.",
+      "cost": "The API can't inspect the bytes before they are stored.",
+      "nodes": ["api", "bucket"], "edges": ["app_bucket"], "source": "S1, S3" },
+    { "id": "process-after", "title": "Make thumbnails after the upload",
+      "why": "Uploads stay fast when processing is slow.",
+      "cost": "A new photo is pending until processing catches up, as the August 2024 incident showed.",
+      "nodes": ["workers"], "edges": ["bucket_workers"], "source": "S1, S5" }
+  ],
+  "failures": [
+    { "id": "backlog", "title": "Processing falls behind",
+      "effect": "New photos stay pending, for up to 40 minutes in the August 2024 incident. Existing photos are not affected.",
+      "recovery": "Capacity was added; the incident report doesn't say how much.",
+      "nodes": ["workers"], "edges": ["bucket_workers"], "source": "S5" },
+    { "id": "bad-photo", "title": "A photo can't be processed",
+      "effect": "After three failures the photo is marked failed and the app offers to retry the upload.",
+      "recovery": "The user uploads again.",
+      "nodes": ["workers", "app"], "edges": ["workers_db"], "source": "S4" }
+  ],
+  "lifecycles": [
+    { "id": "photo-status", "title": "Photo status", "table": "db.photos", "column": "status",
+      "states": [{ "id": "pending", "tone": "info" }, { "id": "ready", "tone": "ok" }, { "id": "failed", "tone": "warn" }],
+      "transitions": [
+        { "from": "pending", "to": "ready", "label": "thumbnails made", "by": "workers_db" },
+        { "from": "pending", "to": "failed", "label": "three failures", "by": "workers_db" }
+      ] }
+  ],
+  "questions": [
+    { "q": "Does the photo pass through the API?", "a": "No. The API hands out a signed URL; the app uploads straight to storage.", "show": "upload/2" },
+    { "q": "Why can a new photo stay pending?", "a": "Processing runs after the upload; when it falls behind, photos wait.", "show": "failure:backlog" },
+    { "q": "Which queue carries the upload events?", "a": "The sources don't say. See Caveats.", "show": "edge:bucket_workers" }
+  ],
+  "numbers": [
+    { "label": "Upload URL lifetime", "value": "15 minutes", "source": "S4 (2025)" },
+    { "label": "Photos uploaded a day", "value": "over 50 million", "why": "as of 2024", "source": "S3, S1 (2024)" }
+  ],
+  "caveats": [
+    "Era: this is the design as of 2024, from S1 and S3. S2 describes the 2019 design.",
+    "Conflict: S2 (2019) says thumbnails are made during the upload request; S1 (2024) says after it. This page follows S1.",
+    "Unknown: which queue technology carries the upload events, and whether it is the 2019 queue.",
+    "Unknown: how many workers run and how they scale."
+  ]
+}

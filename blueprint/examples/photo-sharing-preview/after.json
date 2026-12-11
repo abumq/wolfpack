@@ -6,7 +6,7 @@
   "generated": {
     "date": "2026-01-15",
     "commit": "1111111example",
-    "basis": "Example after-pass: the diff of the example change, applied to the current model",
+    "basis": "Example after-pass: the diff of the example change, applied to the current blueprint",
     "sources": [
       {
         "label": "docs/design/photo-pipeline.md"

@@ -1,6 +1,6 @@
 # The After pass
 
-The After model is the Current model with the change applied. It is a small pass: you start from a model that already explains the system, and you change only what the diff changes. The comparison is by id, so every edit you make shows up as a change on the page. An edit that isn't a real change is noise.
+The After blueprint is the Current blueprint with the change applied. It is a small pass: you start from a blueprint that already explains the system, and you change only what the diff changes. The comparison is by id, so every edit you make shows up as a change on the page. An edit that isn't a real change is noise.
 
 ## 1. Pick the relevant files
 
@@ -8,7 +8,7 @@ From `resolve.mjs`'s `files` (path, status A/M/D/R, adds, dels):
 
 | A file is relevant when | Example |
 |---|---|
-| The Current model cites it (`detail.files`, step `files`, `overview.files`, `source` fields). | `services/worker/main.go` |
+| The Current blueprint cites it (`detail.files`, step `files`, `overview.files`, `source` fields). | `services/worker/main.go` |
 | It sits in a folder or package a cited file sits in. | `services/worker/batch.go` (new) |
 | It is deploy config for a part on the map: Helm values, Kubernetes manifests, Terraform or OpenTofu, CI schedules. | `infra/pubsub.tf` |
 | It is a migration that touches a table on the map. | `migrations/0042_photos_add_hash.up.sql` |
@@ -22,7 +22,7 @@ When the change is large and touches much of the subject, say so to the user and
 
 `git diff <mergeBase> <headCommit> -- <relevant files>` first. Then read files in the head worktree where the diff isn't enough: the function around a hunk, a new file in full, a config the code reads.
 
-For each hunk, ask which layer of the model it touches:
+For each hunk, ask which layer of the blueprint it touches:
 
 | The diff… | Change in after.json |
 |---|---|

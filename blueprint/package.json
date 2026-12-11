@@ -10,12 +10,14 @@
   "scripts": {
     "test": "node --test",
     "build:unfold": "node skills/unfold/scripts/build.mjs",
-    "example:unfold": "npm run build:unfold examples/photo-sharing-unfold/model.json -- --strict",
-    "example:modules": "npm run build:unfold examples/photo-sharing-modules/model.json -- --strict",
+    "example:unfold": "npm run build:unfold examples/photo-sharing-unfold/blueprint.json -- --strict",
+    "example:modules": "npm run build:unfold examples/photo-sharing-modules/blueprint.json -- --strict",
     "build:preview": "node skills/preview/scripts/build.mjs",
     "example:preview": "npm run build:preview examples/photo-sharing-preview -- --strict",
     "validate": "node skills/unfold/scripts/validate.mjs",
     "build:reconstruct": "node skills/reconstruct/scripts/build.mjs",
-    "example:reconstruct": "npm run build:reconstruct examples/photo-sharing-reconstruct -- --strict"
+    "example:reconstruct": "npm run build:reconstruct examples/photo-sharing-reconstruct -- --strict",
+    "check:research": "node skills/research/scripts/check.mjs",
+    "example:research": "npm run check:research examples/photo-sharing-research/research.md -- --strict && npm run build:unfold examples/photo-sharing-research/blueprint.json -- --strict"
   }
 }

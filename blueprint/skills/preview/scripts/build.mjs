@@ -2,7 +2,7 @@
 // Usage: node build.mjs <dir> [--out <page.html>] [--strict]
 //
 // <dir> holds current.json (required), after.json and change.json. Validates
-// both models with unfold's checker, compares them, and writes one
+// both blueprints with unfold's checker, compares them, and writes one
 // self-contained page with unfold's renderer plus a Current / After /
 // After + marks control.
 //
@@ -13,8 +13,8 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ASSETS, checkModel, embedAnimations, loadAnimations, readModel, report } from "../../unfold/scripts/lib/check.mjs";
-import { diffModels, counts } from "./lib/diff.mjs";
+import { ASSETS, checkBlueprint, embedAnimations, loadAnimations, readBlueprint, report } from "../../unfold/scripts/lib/check.mjs";
+import { diffBlueprints, counts } from "./lib/diff.mjs";
 import { buildMarked } from "./lib/mark.mjs";
 import { checkChange, checkPair } from "./lib/pair.mjs";
 
@@ -36,7 +36,7 @@ const paths = { current: join(dir, "current.json"), after: join(dir, "after.json
 function load(p, optional) {
   if (optional && !existsSync(p)) return null;
   try {
-    return readModel(p);
+    return readBlueprint(p);
   } catch (e) {
     console.error(`error: ${e.message}`);
     process.exit(1);
@@ -48,11 +48,11 @@ const after = load(paths.after, true);
 const change = load(paths.change, true) || {};
 
 let failed = false;
-function check(label, model) {
+function check(label, blueprint) {
   console.error(`— ${label}`);
-  const r = checkModel(model);
-  // Animation files sit next to the models, in <dir>.
-  const anims = loadAnimations(model, dir);
+  const r = checkBlueprint(blueprint);
+  // Animation files sit next to the blueprints, in <dir>.
+  const anims = loadAnimations(blueprint, dir);
   r.errors.push(...anims.errors);
   r.warnings.push(...anims.warnings);
   report(r);
@@ -68,12 +68,12 @@ if (after) {
   console.error("— change.json and the comparison");
   const extra = { errors: [...checkChange(change)], warnings: [], hints: [] };
   if (!failed) {
-    diff = diffModels(current, after);
+    diff = diffBlueprints(current, after);
     extra.warnings.push(...checkPair(current, after, diff));
     if (!diff.empty) {
       marked = buildMarked(current, after, diff, change);
       extra.warnings.push(...marked.warnings);
-      const r = checkModel(marked.model);
+      const r = checkBlueprint(marked.blueprint);
       r.errors.forEach((m) => extra.errors.push(`marked view: ${m}`));
       r.warnings.filter((w) => w.startsWith("layout:")).forEach((m) => extra.warnings.push(`marked view: ${m}`));
     }
@@ -94,7 +94,7 @@ const layoutJs = readFileSync(join(ASSETS, "layout.js"), "utf8");
 
 let html = template
   .replace("__TITLE__", () => escHtml(current.title))
-  .replace("__MODEL_JSON__", () => json(embedAnimations(current, currentCheck.animations)))
+  .replace("__BLUEPRINT_JSON__", () => json(embedAnimations(current, currentCheck.animations)))
   .replace("__LAYOUT_JS__", () => layoutJs);
 
 if (after) {
@@ -111,20 +111,20 @@ if (after) {
     base: change.base,
     change: { label: change.label, title: change.title, url: change.url },
     marks: marked ? marked.marks : null,
-    flowOrder: marked ? flowOrder(marked.model) : [],
+    flowOrder: marked ? flowOrder(marked.blueprint) : [],
     counts: counts(diff),
   };
   const blocks = [
     `<script id="bp-preview-meta" type="application/json">${json(meta)}</script>`,
-    diff.empty ? "" : `<script id="bp-model-after" type="application/json">${json(embedAnimations(after, afterCheck.animations))}</script>`,
-    diff.empty ? "" : `<script id="bp-model-marked" type="application/json">${json(embedAnimations(marked.model, afterCheck.animations))}</script>`,
+    diff.empty ? "" : `<script id="bp-blueprint-after" type="application/json">${json(embedAnimations(after, afterCheck.animations))}</script>`,
+    diff.empty ? "" : `<script id="bp-blueprint-marked" type="application/json">${json(embedAnimations(marked.blueprint, afterCheck.animations))}</script>`,
     `<script>\n${readFileSync(join(OWN_ASSETS, "overlay.pre.js"), "utf8")}</script>`,
   ].join("\n");
-  const tag = '<script id="model-data" type="application/json">';
+  const tag = '<script id="blueprint-data" type="application/json">';
   const at = html.indexOf(tag);
   const end = at < 0 ? -1 : html.indexOf("</script>", at);
   if (end < 0 || !html.includes("</head>") || !html.includes("</body>")) {
-    console.error("error: unfold's page template has changed: #model-data, </head> or </body> not found. Update the preview overlay.");
+    console.error("error: unfold's page template has changed: #blueprint-data, </head> or </body> not found. Update the preview overlay.");
     process.exit(1);
   }
   const cut = end + "</script>".length;

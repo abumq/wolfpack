@@ -1,10 +1,10 @@
 {
   "name": "blueprint",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Create standalone interactive visual blueprints of software components, architectures, and system designs.",
   "author": {
     "name": "Majid Q."
   },
   "license": "MIT",
-  "keywords": ["architecture", "diagram", "documentation", "onboarding", "visualization", "explain", "reverse-engineering", "technical-design"]
+  "keywords": ["architecture", "diagram", "documentation", "onboarding", "visualization", "explain", "reverse-engineering", "technical-design", "research", "system-design"]
 }

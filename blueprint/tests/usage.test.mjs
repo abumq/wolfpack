@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { addUsage, builtModels, costOf, countRun, findRunStart, priceOf, recordCounted } from "../skills/unfold/scripts/lib/usage.mjs";
+import { addUsage, builtBlueprints, costOf, countRun, findRunStart, priceOf, recordCounted } from "../skills/unfold/scripts/lib/usage.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const hook = join(root, "hooks", "record-usage.mjs");
@@ -71,17 +71,27 @@ test("a run starts at the last unfold or preview command or Skill call", () => {
   assert.equal(findRunStart([assistant("m9", 1, use({}), [{ type: "tool_use", id: "x", name: "Skill", input: { skill: "other:unfold" } }])]).index, -1, "another plugin's skill");
 });
 
-test("build commands give the model paths", () => {
+test("a research run starts at its command and counts unfold builds", () => {
   const entries = [
-    assistant("m1", 1, use({}), bash("node /p/skills/unfold/scripts/build.mjs .blueprint/billing/model.json .blueprint/billing/index.html"), "claude-opus-5-5", "/repo"),
-    assistant("m2", 2, use({}), bash("cd /repo/docs && node \"/p/skills/unfold/scripts/build.mjs\" arch/model.json --strict"), "claude-opus-5-5", "/repo"),
-    assistant("m3", 3, use({}), bash("node /p/skills/unfold/scripts/validate.mjs x/model.json")),
+    user("<command-message>blueprint:research</command-message>\n<command-name>/blueprint:research</command-name>\n<command-args>chat delivery</command-args>", 0),
+    assistant("m1", 1, use({}), bash("node /p/skills/unfold/scripts/build.mjs .blueprint/chat/blueprint.json .blueprint/chat/index.html")),
+  ];
+  assert.deepEqual(findRunStart(entries), { index: 0, skill: "research" });
+  const skillCall = [assistant("m2", 2, use({}), [{ type: "tool_use", id: "s", name: "Skill", input: { skill: "blueprint:research" } }])];
+  assert.deepEqual(findRunStart(skillCall), { index: 0, skill: "research" });
+});
+
+test("build commands give the blueprint paths", () => {
+  const entries = [
+    assistant("m1", 1, use({}), bash("node /p/skills/unfold/scripts/build.mjs .blueprint/billing/blueprint.json .blueprint/billing/index.html"), "claude-opus-5-5", "/repo"),
+    assistant("m2", 2, use({}), bash("cd /repo/docs && node \"/p/skills/unfold/scripts/build.mjs\" arch/blueprint.json --strict"), "claude-opus-5-5", "/repo"),
+    assistant("m3", 3, use({}), bash("node /p/skills/unfold/scripts/validate.mjs x/blueprint.json")),
     assistant("m4", 4, use({}), bash("node /p/skills/preview/scripts/build.mjs out/")),
   ];
-  assert.deepEqual(builtModels(entries, 0), ["/repo/.blueprint/billing/model.json", "/repo/docs/arch/model.json"]);
-  assert.deepEqual(builtModels(entries, 0, "preview"), ["/repo/out"]);
+  assert.deepEqual(builtBlueprints(entries, 0), ["/repo/.blueprint/billing/blueprint.json", "/repo/docs/arch/blueprint.json"]);
+  assert.deepEqual(builtBlueprints(entries, 0, "preview"), ["/repo/out"]);
   const out = [assistant("m5", 5, use({}), bash("node /p/skills/preview/scripts/build.mjs --out /tmp/page.html cmp/ --strict"))];
-  assert.deepEqual(builtModels(out, 0, "preview"), ["/repo/cmp"]);
+  assert.deepEqual(builtBlueprints(out, 0, "preview"), ["/repo/cmp"]);
 });
 
 test("a run with modules records the total and each module's share", () => {
@@ -93,11 +103,11 @@ test("a run with modules records the total and each module's share", () => {
     user("<command-name>/blueprint:unfold</command-name>", 0),
     assistant("m1", 1, u(1000)),
     toolResult(2),
-    assistant("m2", 20, u(2000), bash(`node /p/skills/unfold/scripts/build.mjs ${guide}/model.json`)),
+    assistant("m2", 20, u(2000), bash(`node /p/skills/unfold/scripts/build.mjs ${guide}/blueprint.json`)),
   ];
   const agents = [
-    [user("write accounts", 3, { isSidechain: true }), assistant("s1", 4, u(500), write(`${guide}/modules/accounts/model.json`), "claude-sonnet-5-5")],
-    [user("write uploads", 3, { isSidechain: true }), assistant("s2", 5, u(700), write(`${guide}/modules/uploads/model.json`))],
+    [user("write accounts", 3, { isSidechain: true }), assistant("s1", 4, u(500), write(`${guide}/modules/accounts/blueprint.json`), "claude-sonnet-5-5")],
+    [user("write uploads", 3, { isSidechain: true }), assistant("s2", 5, u(700), write(`${guide}/modules/uploads/blueprint.json`))],
   ];
   const path = session(dir, main, agents);
   const counted = countRun(path, { sessionId: SESSION });
@@ -108,31 +118,31 @@ test("a run with modules records the total and each module's share", () => {
 
   const written = recordCounted(counted);
   assert.equal(written.length, 3);
-  const overview = JSON.parse(readFileSync(join(guide, "model.json"), "utf8")).generated.runs;
+  const overview = JSON.parse(readFileSync(join(guide, "blueprint.json"), "utf8")).generated.runs;
   assert.equal(overview.length, 1);
   assert.deepEqual(Object.keys(overview[0].modules), ["accounts", "uploads"]);
   assert.equal(overview[0].prices, "2026-11");
-  const accounts = JSON.parse(readFileSync(join(guide, "modules", "accounts", "model.json"), "utf8")).generated.runs[0];
+  const accounts = JSON.parse(readFileSync(join(guide, "modules", "accounts", "blueprint.json"), "utf8")).generated.runs[0];
   assert.equal(accounts.share, "module");
   assert.deepEqual(Object.keys(accounts.models), ["claude-sonnet-5-5"]);
 
   // Building again in the same run replaces its entry instead of adding one.
   recordCounted(countRun(path, { sessionId: SESSION }));
-  assert.equal(JSON.parse(readFileSync(join(guide, "model.json"), "utf8")).generated.runs.length, 1);
+  assert.equal(JSON.parse(readFileSync(join(guide, "blueprint.json"), "utf8")).generated.runs.length, 1);
 });
 
-test("the hook writes only when the turn that ended built a model", () => {
+test("the hook writes only when the turn that ended built a blueprint", () => {
   const dir = tmp();
-  const model = join(dir, "model.json");
-  writeFileSync(model, JSON.stringify({ title: "T", generated: { date: "2026-12-10" }, nodes: [] }));
+  const bp = join(dir, "blueprint.json");
+  writeFileSync(bp, JSON.stringify({ title: "T", generated: { date: "2026-12-10" }, nodes: [] }));
   const built = [
     user("<command-name>/blueprint:unfold</command-name>", 0),
-    assistant("m1", 1, use({ output_tokens: 10 }), bash(`node /p/skills/unfold/scripts/build.mjs ${model}`)),
+    assistant("m1", 1, use({ output_tokens: 10 }), bash(`node /p/skills/unfold/scripts/build.mjs ${bp}`)),
   ];
   const run = (entries, env = {}) => {
     const path = session(dir, entries);
     execFileSync(process.execPath, [hook], { input: JSON.stringify({ session_id: SESSION, transcript_path: path, hook_event_name: "Stop" }), env: { ...process.env, ...env } });
-    return JSON.parse(readFileSync(model, "utf8")).generated;
+    return JSON.parse(readFileSync(bp, "utf8")).generated;
   };
   assert.equal(run(built, { BLUEPRINT_NO_USAGE: "1" }).runs, undefined, "off with BLUEPRINT_NO_USAGE");
   assert.equal(run(built).runs[0].models["claude-opus-5-5"].output, 10);

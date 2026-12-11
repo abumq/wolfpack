@@ -1,6 +1,6 @@
-# System model format (schema 1)
+# Blueprint format (schema 1)
 
-The model is one JSON object. `assets/model.schema.json` is the JSON Schema; `examples/photo-sharing-unfold/model.json` in the repository is a complete example.
+The blueprint is one JSON object. `assets/blueprint.schema.json` is the JSON Schema; `examples/photo-sharing-unfold/blueprint.json` in the repository is a complete example.
 
 Text fields support a small markdown subset: `` `code` ``, `**bold**`, `[label](https://…)`, blank-line paragraphs, and `- ` bullet lines. HTML is escaped.
 
@@ -12,13 +12,13 @@ Text fields support a small markdown subset: `` `code` ``, `**bold**`, `[label](
 | `title` | yes | Page heading, for example "Billing: how invoices get made". |
 | `tag` | no | Short eyebrow before the title, for example a ticket key or "DRAFT". |
 | `subtitle` | no | One sentence under the title. |
-| `generated` | no | Provenance: `date`, `commit`, `branch`, `basis` (how you built it), `sources` (list of strings or `{label, url}`). `runs` is written by the plugin, see below. |
+| `generated` | no | Provenance: `date`, `commit`, `branch`, `basis` (how you built it), `evidence` (`code` or `public-sources`, see below), `sources` (list of strings or `{label, url}`). `runs` is written by the plugin, see below. |
 | `repo` | no | `{url, ref}` turns file references into links (GitHub-style `/blob/<ref>/<path>#L<line>`). For other hosts give `fileUrl` with `{ref}`, `{path}` and `{line}` placeholders. |
 | `layout` | no | Grid overrides: `cellW` (200), `cellH` (88), `gapX` (88), `gapY` (56), `pad` (48). Raise `gapX` if many labels sit in vertical gutters. |
 | `states` | no | Edge colours, see below. Default: data (blue) and control (gray, dashed). |
 | `zones` | no | Background groups, see below. |
 | `overview` | no | `{title, text, points, files, tab}` for the first tab, see below. `false` removes the overview tab. |
-| `modules` | no | Only in the overview model of a guide split into modules, see below. |
+| `modules` | no | Only in the overview blueprint of a guide split into modules, see below. |
 | `nodes` | yes | Components, see below. |
 | `edges` | no | Connections, see below. |
 | `flows` | no | Walkthroughs, see below. |
@@ -31,7 +31,7 @@ Text fields support a small markdown subset: `` `code` ``, `**bold**`, `[label](
 | `numbers` | no | `[{label, value, why, source}]`: the numbers that explain behaviour. |
 | `glossary` | no | `[{term, meaning}]`. |
 | `caveats` | no | List of strings: disagreements, gaps, things to check. |
-| `covers` | no | List of strings: what the design document names. The checker warns about each item the model doesn't mention. See `full-depth.md`. |
+| `covers` | no | List of strings: what the design document names. The checker warns about each item the blueprint doesn't mention. See `full-depth.md`. |
 | `badgesLabel` | no | Label of the toggle that shows node badges, for example "Show auth checks". |
 
 ## Grid
@@ -236,11 +236,11 @@ How a status column changes. State tones: `info`, `ok`, `warn`, `muted`. `by` is
 ]
 ```
 
-Most models have none. Add one only when a scenario is about movement over time that the map and the sequence can't show, for example work moving between workers. The page then shows an **Animation** button beside Map and Sequence on the flows in `flows`, and the key A switches to it. The animation fills the diagram area and has the same zoom, pan and full screen controls as the map.
+Most blueprints have none. Add one only when a scenario is about movement over time that the map and the sequence can't show, for example work moving between workers. The page then shows an **Animation** button beside Map and Sequence on the flows in `flows`, and the key A switches to it. The animation fills the diagram area and has the same zoom, pan and full screen controls as the map.
 
-- `src`: an `.html` file next to the model, or in a folder under it. The build puts the file inside the page, so the page stays one file. Over 500 KB warns, over 2 MB fails.
+- `src`: an `.html` file next to the blueprint, or in a folder under it. The build puts the file inside the page, so the page stays one file. Over 500 KB warns, over 2 MB fails.
 - `flows`: the flows that show it. Leave it out to show it on the overview. A flow shows at most one animation.
-- It runs in a sandboxed frame with no network access: inline its styles and scripts, and use no CDN, font or image URL. The build warns about a network reference and scans the file for secrets like the model.
+- It runs in a sandboxed frame with no network access: inline its styles and scripts, and use no CDN, font or image URL. The build warns about a network reference and scans the file for secrets like the blueprint.
 - Make it play on its own and loop; the reader has no controls for it. Respect `prefers-reduced-motion`.
 - The build adds a small script to the file that passes Ctrl or Cmd and scroll, a drag while zoomed in, and key presses to the page, so the reader can zoom, pan and step from inside the frame. Don't stop these events in the animation, and don't use the page's keys (arrows, Space, A, S, F, P, +, -, 0, 1 to 9) for anything else.
 - The page sends its theme when the frame loads and when the reader switches it. Follow it with `addEventListener("message", (e) => { if (e.data && e.data.type === "blueprint-theme") document.documentElement.dataset.theme = e.data.theme; })`, and style both themes.
@@ -263,20 +263,20 @@ Most models have none. Add one only when a scenario is about movement over time 
 
 ## modules
 
-A guide to a big system splits into modules: an overview page of how the modules fit together, and one page per module. Each page is a normal model. A sidebar on every page links them; a guide with one model has no sidebar.
+A guide to a big system splits into modules: an overview page of how the modules fit together, and one page per module. Each page is a normal blueprint. A sidebar on every page links them; a guide with one blueprint has no sidebar.
 
 ```
 <guide folder>/
-  model.json                 the overview model, with "modules"
+  blueprint.json                 the overview blueprint, with "modules"
   index.html
   modules/
-    billing/model.json       one model per module, a full model of its own
+    billing/blueprint.json       one blueprint per module, a full blueprint of its own
     billing/index.html
-    search/model.json
+    search/blueprint.json
     search/index.html
 ```
 
-The overview model lists the modules:
+The overview blueprint lists the modules:
 
 ```json
 "modules": [
@@ -289,13 +289,24 @@ The overview model lists the modules:
 - `summary`: one line, shown in the sidebar.
 - `paths`: the repo-relative paths of the module's code. A refresh diffs them to find the modules that changed.
 
-The overview model's nodes are the modules, with `"module": "<id>"`, plus what they share: the actors, the shared stores and the external services. Its flows are the scenarios that cross modules; each module's own flows go in its model. A module model has no `modules` of its own, and links to another module with a node's `module` or a `module:<id>` target.
+The overview blueprint's nodes are the modules, with `"module": "<id>"`, plus what they share: the actors, the shared stores and the external services. Its flows are the scenarios that cross modules; each module's own flows go in its blueprint. A module blueprint has no `modules` of its own, and links to another module with a node's `module` or a `module:<id>` target.
 
-Build from the overview model, or from any module model: the build checks and renders every model of the guide together. Messages from a module start with `[<id>]`. The pages go beside their models, so the links between them hold; move or publish the whole folder.
+Build from the overview blueprint, or from any module blueprint: the build checks and renders every blueprint of the guide together. Messages from a module start with `[<id>]`. The pages go beside their blueprints, so the links between them hold; move or publish the whole folder.
+
+## generated.evidence
+
+What the facts were checked against. Leave it out (or `"code"`) for a blueprint built from a repository. `"public-sources"` marks a blueprint that `blueprint:research` built from published documents, with no access to the code:
+
+- Each `generated.sources` entry is `{label, url}`, and the label starts with the source's id from the research dossier: `"S3 · Engineering blog: How we deliver messages (2023)"`.
+- A node cites its sources with `detail.links` (`{label: "S3 · …", url}`), not `files`. The checker warns about a node, actor aside, that links no source and is not `inferred`, and about a decision or failure with no `source` that is not `inferred`. A `source` names the ids: `"S3, S7"`.
+- `facts[].source` and `numbers[].source` name the ids too, with the date when it matters: `"S3 (2023)"`.
+- No `commit` or `branch`: the blueprint isn't tied to a repository, even when it is built inside one. The checker rejects them. `date` is the research date, and a refresh looks for newer sources, not a diff.
+- No `files` or `overview.files`: there is no code to point at.
+- The page says "Not stated by a source" where a code blueprint says "Not verified in code", and its Sources panel says the blueprint comes from published sources only.
 
 ## generated.runs
 
-The plugin's Stop hook writes this; don't write it yourself. At the end of each turn that built the model, it records what the unfold run used, counted from Claude Code's transcripts: from the `/blueprint:unfold` command (or the Skill call) to the end of that turn, sub-agents included. The page doesn't show it.
+The plugin's Stop hook writes this; don't write it yourself. At the end of each turn that built the blueprint, it records what the unfold run used, counted from Claude Code's transcripts: from the `/blueprint:unfold` command (or the Skill call) to the end of that turn, sub-agents included. The page doesn't show it.
 
 ```json
 "runs": [{
@@ -307,7 +318,7 @@ The plugin's Stop hook writes this; don't write it yourself. At the end of each 
 
 - Each run keeps one entry: a run that builds several times updates it. A refresh is a new run and a new entry.
 - `costUsd` is an estimate at the API list prices in `assets/prices.json`, named by `prices`. Subscription plans don't bill per token, and Bedrock and Vertex AI price differently. A model the table doesn't know is listed in `unpriced` and left out of the cost.
-- In a guide split into modules, the overview model gets the whole run, with each module's share in `modules`. Each module model gets its own share, from the sub-agent that wrote it, with `"share": "module"`.
+- In a guide split into modules, the overview blueprint gets the whole run, with each module's share in `modules`. Each module blueprint gets its own share, from the sub-agent that wrote it, with `"share": "module"`.
 - A `preview` run records in `runs` of its `change.json` instead, in the same shape, and leaves `current.json` and `after.json` alone.
 - Set `BLUEPRINT_NO_USAGE=1` to turn it off. Installed as a plain skill, without the plugin's hooks, nothing is recorded.
 

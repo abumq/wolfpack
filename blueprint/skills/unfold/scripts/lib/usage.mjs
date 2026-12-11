@@ -1,11 +1,13 @@
 // Counts what an unfold or preview run used, from Claude Code's transcripts:
 // the tokens of each model, the sub-agents, and an estimated cost at API list
 // prices. The plugin's Stop hook writes the result into generated.runs of each
-// model an unfold run built, or into runs of the change.json of a comparison
+// blueprint an unfold run built, or into runs of the change.json of a comparison
 // that a preview run built. No dependencies beyond Node 18.
 //
-// A run starts at the last /blueprint:unfold or /blueprint:preview command, or
-// the last Skill call to either, in the session's transcript. Its sub-agents
+// A run starts at the last /blueprint:unfold, /blueprint:preview or
+// /blueprint:research command, or the last Skill call to one of them, in the
+// session's transcript. A research run builds with unfold's build.mjs and is
+// recorded like an unfold run. Its sub-agents
 // are the transcripts in <session>/subagents/ that started after it.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,8 +18,8 @@ import { findRoot } from "./set.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 export const PRICES = JSON.parse(readFileSync(join(here, "..", "..", "assets", "prices.json"), "utf8"));
 
-const COMMAND = /<command-name>\/blueprint:(unfold|preview)<\/command-name>/;
-const SKILL = /^blueprint:(unfold|preview)$/;
+const COMMAND = /<command-name>\/blueprint:(unfold|preview|research)<\/command-name>/;
+const SKILL = /^blueprint:(unfold|preview|research)$/;
 const BUILD = /(?:^|[\s/"'])build\.mjs(?=["'\s]|$)/;
 
 // Reads a transcript. With `mustInclude`, returns [] at once when the text
@@ -49,8 +51,8 @@ const textOf = (e) => {
 };
 const toolUses = (e) => (e && e.type === "assistant" && Array.isArray(contentOf(e)) ? contentOf(e).filter((b) => b && b.type === "tool_use") : []);
 
-// The entry that starts the last run: { index, skill } with skill "unfold" or
-// "preview", or { index: -1 }.
+// The entry that starts the last run: { index, skill } with skill "unfold",
+// "preview" or "research", or { index: -1 }.
 export function findRunStart(entries) {
   for (let i = entries.length - 1; i >= 0; i--) {
     const e = entries[i];
@@ -75,7 +77,7 @@ export function lastPrompt(entries) {
   return 0;
 }
 
-// Splits a shell command into words, enough to read "cd <dir> && node <path>/build.mjs <model>".
+// Splits a shell command into words, enough to read "cd <dir> && node <path>/build.mjs <blueprint>".
 function words(cmd) {
   const out = [];
   const re = /"((?:[^"\\]|\\.)*)"|'([^']*)'|(&&|\|\||;)|([^\s"';&|]+)/g;
@@ -86,10 +88,10 @@ function words(cmd) {
 
 const expand = (p, home) => (p === "~" ? home : p.startsWith("~/") ? join(home, p.slice(2)) : p);
 
-// What a skill's build.mjs ran on after the start index: model files for
+// What a skill's build.mjs ran on after the start index: blueprint files for
 // unfold, comparison folders for preview.
-export function builtModels(entries, from, skill = "unfold", home = process.env.HOME || "") {
-  const models = new Set();
+export function builtBlueprints(entries, from, skill = "unfold", home = process.env.HOME || "") {
+  const built = new Set();
   const script = new RegExp(`${skill}\\/scripts\\/build\\.mjs`);
   for (const e of entries.slice(from)) {
     for (const b of toolUses(e)) {
@@ -105,11 +107,11 @@ export function builtModels(entries, from, skill = "unfold", home = process.env.
         const arg = rest.find((x, j) => x.op || (x.w && !x.w.startsWith("--") && !(rest[j - 1] && rest[j - 1].w === "--out")));
         if (!arg || arg.op) continue;
         const p = expand(arg.w, home);
-        models.add(isAbsolute(p) ? p : resolve(cwd, p));
+        built.add(isAbsolute(p) ? p : resolve(cwd, p));
       }
     }
   }
-  return [...models];
+  return [...built];
 }
 
 const empty = () => ({ requests: 0, input: 0, output: 0, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0 });
@@ -178,13 +180,13 @@ export function subagentTranscripts(transcriptPath, sessionId, since) {
   return out;
 }
 
-// The module a sub-agent worked on: the id of the modules/<id>/model.json it wrote.
+// The module a sub-agent worked on: the id of the modules/<id>/blueprint.json it wrote.
 export function moduleOfAgent(entries) {
   for (const e of entries) {
     for (const b of toolUses(e)) {
       const p = b.input && (b.input.file_path || b.input.path);
       if (typeof p !== "string" || !["Write", "Edit", "MultiEdit"].includes(b.name)) continue;
-      const m = /[\\/]modules[\\/]([a-z0-9][a-z0-9-]*)[\\/]model\.json$/.exec(p);
+      const m = /[\\/]modules[\\/]([a-z0-9][a-z0-9-]*)[\\/]blueprint\.json$/.exec(p);
       if (m) return { id: m[1], file: p };
     }
   }
@@ -199,13 +201,13 @@ function runEntry(id, started, ended, models, agents, prices) {
 }
 
 // Counts the last unfold run of a session, from its start to now. Returns
-// null unless the current turn (since the user's last prompt) built a model,
+// null unless the current turn (since the user's last prompt) built a blueprint,
 // so that later turns about something else don't touch the record.
 export function countRun(transcriptPath, { sessionId, prices = PRICES } = {}) {
   const entries = readTranscript(transcriptPath, "blueprint:");
   const { index: start, skill } = findRunStart(entries);
   if (start < 0) return null;
-  const targets = builtModels(entries, Math.max(start, lastPrompt(entries)), skill);
+  const targets = builtBlueprints(entries, Math.max(start, lastPrompt(entries)), skill === "research" ? "unfold" : skill);
   if (!targets.length) return null;
   const first = entries[start];
   const since = Date.parse(first.timestamp || 0) || 0;
@@ -228,7 +230,7 @@ export function countRun(transcriptPath, { sessionId, prices = PRICES } = {}) {
   return { skill, targets, total: entry(total, agents.length), modules };
 }
 
-// Puts a run into generated.runs of a model file, or into runs at the top of a
+// Puts a run into generated.runs of a blueprint file, or into runs at the top of a
 // change.json (top: true). The entry with the same id is replaced, so a run
 // that builds several times keeps one entry.
 export function recordRun(file, run, { top = false } = {}) {
@@ -247,9 +249,9 @@ export function recordRun(file, run, { top = false } = {}) {
   return true;
 }
 
-// Records a counted run: the whole run on each model it built (for a guide
-// split into modules, on its overview model), and each module's share on that
-// module's model. Returns the files written.
+// Records a counted run: the whole run on each blueprint it built (for a guide
+// split into modules, on its overview blueprint), and each module's share on that
+// module's blueprint. Returns the files written.
 export function recordCounted(counted) {
   if (counted.skill === "preview") {
     // A comparison folder: the run goes in its change.json, made if missing.
@@ -287,7 +289,7 @@ export function recordCounted(counted) {
     if (shares.length) run.modules = Object.fromEntries(shares.map(([id, m]) => [id, m.costUsd]));
     if (recordRun(r, run)) written.push(r);
     for (const [id, m] of shares) {
-      const file = join(dirname(r), "modules", id, "model.json");
+      const file = join(dirname(r), "modules", id, "blueprint.json");
       if (existsSync(file) && recordRun(file, { ...m, share: "module" })) written.push(file);
     }
   }

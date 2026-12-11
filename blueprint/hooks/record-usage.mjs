@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Stop hook: when the turn that just ended belongs to an unfold or preview run
-// that built its page, writes what the run used: tokens by model, sub-agents,
-// and an estimated cost at API list prices. An unfold run writes it into
-// generated.runs of the model (for a guide split into modules, the whole run
-// on the overview and each module's share on its own model); a preview run
+// Stop hook: when the turn that just ended belongs to an unfold, research or
+// preview run that built its page, writes what the run used: tokens by model,
+// sub-agents, and an estimated cost at API list prices. An unfold or research
+// run writes it into
+// generated.runs of the blueprint (for a guide split into modules, the whole run
+// on the overview and each module's share on its own blueprint); a preview run
 // writes it into runs of the comparison's change.json. Prints nothing, so it
 // never blocks the turn; any error leaves the files as they are.
 //

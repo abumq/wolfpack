@@ -149,11 +149,11 @@
     return [best.x, best.y];
   }
 
-  function compute(model) {
-    var L = Object.assign({}, DEFAULTS, (model && model.layout) || {});
+  function compute(blueprint) {
+    var L = Object.assign({}, DEFAULTS, (blueprint && blueprint.layout) || {});
     var warnings = [];
-    var nodesIn = (model && model.nodes) || [];
-    var zonesIn = (model && model.zones) || [];
+    var nodesIn = (blueprint && blueprint.nodes) || [];
+    var zonesIn = (blueprint && blueprint.zones) || [];
     var cols = 1, rows = 1;
     nodesIn.concat(zonesIn).forEach(function (o) {
       var s = span(o);
@@ -318,7 +318,7 @@
     }
 
     var routed = [];
-    ((model && model.edges) || []).forEach(function (e) {
+    ((blueprint && blueprint.edges) || []).forEach(function (e) {
       if (!e || !e.id) return;
       var A = endInfo(e.from), B = endInfo(e.to);
       if (!A || !B || A.id === B.id) return;

@@ -1,4 +1,4 @@
-// Compares two system models (schema 1) by id and says what was added, removed
+// Compares two blueprints (schema 1) by id and says what was added, removed
 // and changed. Layout fields and line numbers are ignored: an edit elsewhere in
 // a file moves line numbers, and moving a box is not a change to the system.
 
@@ -92,9 +92,9 @@ function section(before, after, key = "id", strip = new Set()) {
   return { added, removed, changed };
 }
 
-function tablesOf(model) {
+function tablesOf(blueprint) {
   const out = [];
-  arr(model.nodes).forEach((n) => arr(n && n.tables).forEach((t) => { if (t && t.id) out.push({ ...t, id: `${n.id}.${t.id}` }); }));
+  arr(blueprint.nodes).forEach((n) => arr(n && n.tables).forEach((t) => { if (t && t.id) out.push({ ...t, id: `${n.id}.${t.id}` }); }));
   return out;
 }
 
@@ -148,7 +148,7 @@ const empty = (s) => !s.added.length && !s.removed.length && !s.changed.length;
 
 // Returns { empty, nodes, tables, edges, flows, decisions, failures, lifecycles,
 // questions, numbers, glossary, animations, access, overview, moved }.
-export function diffModels(before, after) {
+export function diffBlueprints(before, after) {
   const d = {
     nodes: section(before.nodes, after.nodes, "id", NODE_LAYOUT),
     tables: section(tablesOf(before), tablesOf(after)),

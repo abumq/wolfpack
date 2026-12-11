@@ -1,5 +1,5 @@
 {
-  "description": "Sets the session title to \"Blueprint: <summary of the request>\" when a prompt runs /blueprint:unfold, \"Blueprint preview: <summary> vs <change>\" for /blueprint:preview, or \"Blueprint reconstruct: <summary>\" for /blueprint:reconstruct. A Stop hook records what each unfold or preview run used (tokens by model, sub-agents, estimated cost): in generated.runs of the models an unfold run built, or in runs of a comparison's change.json.",
+  "description": "Sets the session title to \"Blueprint: <summary of the request>\" when a prompt runs /blueprint:unfold, \"Blueprint preview: <summary> vs <change>\" for /blueprint:preview, \"Blueprint reconstruct: <summary>\" for /blueprint:reconstruct, or \"Blueprint research: <summary>\" for /blueprint:research. A Stop hook records what each unfold, research or preview run used (tokens by model, sub-agents, estimated cost): in generated.runs of the blueprints an unfold or research run built, or in runs of a comparison's change.json.",
   "hooks": {
     "UserPromptSubmit": [
       {

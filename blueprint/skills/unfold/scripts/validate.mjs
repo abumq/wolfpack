@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// Usage: node validate.mjs <model.json> [--strict]
+// Usage: node validate.mjs <blueprint.json> [--strict]
 // Exits 1 on errors, or on warnings with --strict.
 // For a guide split into modules, checks the overview and every module.
 
 import { dirname } from "node:path";
-import { checkModel, loadAnimations, readModel, report } from "./lib/check.mjs";
+import { checkBlueprint, loadAnimations, readBlueprint, report } from "./lib/check.mjs";
 import { checkSet, findRoot, loadSet } from "./lib/set.mjs";
 
 const args = process.argv.slice(2);
 const strict = args.includes("--strict");
 const file = args.find((a) => !a.startsWith("--"));
 if (!file) {
-  console.error("usage: node validate.mjs <model.json> [--strict]");
+  console.error("usage: node validate.mjs <blueprint.json> [--strict]");
   process.exit(2);
 }
 
@@ -33,19 +33,19 @@ if (rootPath) {
   }
   const result = checkSet(set);
   report(result);
-  console.error(`${1 + set.modules.length} models: the overview and ${set.modules.map((m) => m.id).join(", ")}`);
+  console.error(`${1 + set.modules.length} blueprints: the overview and ${set.modules.map((m) => m.id).join(", ")}`);
   done(result);
 }
 
-let model;
+let blueprint;
 try {
-  model = readModel(file);
+  blueprint = readBlueprint(file);
 } catch (e) {
   console.error(`error: ${e.message}`);
   process.exit(1);
 }
-const result = checkModel(model);
-const anims = loadAnimations(model, dirname(file));
+const result = checkBlueprint(blueprint);
+const anims = loadAnimations(blueprint, dirname(file));
 result.errors.push(...anims.errors);
 result.warnings.push(...anims.warnings);
 report(result);

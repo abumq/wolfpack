@@ -33,7 +33,7 @@ Save the replies to `facts.txt` and the `item` lines, without duplicates, to `co
 
 Run phase 2 in verify mode with the facts as the claims, split by area as `SKILL.md` describes: each sub-agent gets the facts of its area and confirms each one with a `file:line`, or reports it missing or different. The code wins: put each disagreement in `caveats`. A part the code doesn't have yet is `"inferred": true`.
 
-## 4. Write the model at full depth
+## 4. Write the blueprint at full depth
 
 The sizes in phase 3 don't apply. Instead:
 
@@ -48,7 +48,7 @@ Cite the document as `source` with its section, for example `UR-4598 §6.2`, whe
 
 ## 5. Coverage check
 
-Do this at the end of phase 5. Set the model's `covers` to the items in `covers.txt`, and add every decision id. Build again: the checker warns with the list of items the model doesn't mention. For each one, add it to the model where it belongs, or add a caveat `Left out: <item>, because <reason>`. It is done when there is no `covers` warning.
+Do this at the end of phase 5. Set the blueprint's `covers` to the items in `covers.txt`, and add every decision id. Build again: the checker warns with the list of items the blueprint doesn't mention. For each one, add it to the blueprint where it belongs, or add a caveat `Left out: <item>, because <reason>`. It is done when there is no `covers` warning.
 
 The hints still apply. An edge that no flow uses goes into a step of a flow when the document describes it; otherwise leave the hint. Don't add a flow or a decision only to silence a hint.
 

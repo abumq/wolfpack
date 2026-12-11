@@ -1,4 +1,4 @@
-// Checks a system model: structure, references, layout and possible secrets.
+// Checks a blueprint: structure, references, layout and possible secrets.
 // Returns { errors, warnings, hints, layout }. No dependencies beyond Node 18.
 //
 // errors stop the build. warnings make the page wrong or hard to read, and
@@ -32,7 +32,7 @@ const STEP_TEXT_MAX = 420;
 const ANIM_WARN_BYTES = 500 * 1024;
 const ANIM_MAX_BYTES = 2 * 1024 * 1024;
 
-// Patterns that suggest a secret or credential leaked into the model.
+// Patterns that suggest a secret or credential leaked into the blueprint.
 const SECRET_PATTERNS = [
   [/AKIA[0-9A-Z]{16}/, "an AWS access key id"],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "a private key"],
@@ -55,17 +55,17 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 
 export const MODULES_MIN = 2;
 export const MODULES_MAX = 16;
-// A model with more nodes than this, and no modules, gets a hint to split.
+// A blueprint with more nodes than this, and no modules, gets a hint to split.
 const SPLIT_HINT_NODES = 18;
 
-// Checks the modules list of an overview model. Returns the module ids.
-function checkModules(model, err) {
+// Checks the modules list of an overview blueprint. Returns the module ids.
+function checkModules(blueprint, err) {
   const ids = new Set();
-  if (model.modules === undefined) return ids;
-  if (!Array.isArray(model.modules)) { err("modules must be an array"); return ids; }
-  if (model.modules.length < MODULES_MIN) err(`modules has ${model.modules.length} item(s); a guide split into modules needs at least ${MODULES_MIN}`);
-  if (model.modules.length > MODULES_MAX) err(`modules has ${model.modules.length} items, more than ${MODULES_MAX}: merge small modules, or narrow the subject`);
-  model.modules.forEach((m, i) => {
+  if (blueprint.modules === undefined) return ids;
+  if (!Array.isArray(blueprint.modules)) { err("modules must be an array"); return ids; }
+  if (blueprint.modules.length < MODULES_MIN) err(`modules has ${blueprint.modules.length} item(s); a guide split into modules needs at least ${MODULES_MIN}`);
+  if (blueprint.modules.length > MODULES_MAX) err(`modules has ${blueprint.modules.length} items, more than ${MODULES_MAX}: merge small modules, or narrow the subject`);
+  blueprint.modules.forEach((m, i) => {
     const at = `modules[${i}]`;
     if (!m || typeof m !== "object") return err(`${at} must be an object`);
     if (!m.id || !MODULE_ID.test(m.id)) return err(`${at}.id "${m && m.id}" must be kebab case (it is the folder name under modules/)`);
@@ -77,11 +77,12 @@ function checkModules(model, err) {
   return ids;
 }
 export const MODULE_ID = /^[a-z0-9][a-z0-9-]*$/;
+const EVIDENCE = new Set(["code", "public-sources"]);
 
-// ctx.modules: the module ids of the set this model belongs to, so that
+// ctx.modules: the module ids of the set this blueprint belongs to, so that
 // "module" fields and "module:<id>" targets can be checked. Without it, the
-// model's own modules list is used (an overview model checked on its own).
-export function checkModel(model, ctx = {}) {
+// blueprint's own modules list is used (an overview blueprint checked on its own).
+export function checkBlueprint(blueprint, ctx = {}) {
   const errors = [];
   const warnings = [];
   const hints = [];
@@ -89,21 +90,31 @@ export function checkModel(model, ctx = {}) {
   const warn = (m) => warnings.push(m);
   const hint = (m) => hints.push(m);
 
-  if (!model || typeof model !== "object" || Array.isArray(model)) {
-    return { errors: ["the model must be a JSON object"], warnings, hints, layout: null };
+  if (!blueprint || typeof blueprint !== "object" || Array.isArray(blueprint)) {
+    return { errors: ["the blueprint must be a JSON object"], warnings, hints, layout: null };
   }
-  if (model.schema !== undefined && model.schema !== 1) warn(`schema is ${model.schema}; this renderer knows schema 1`);
-  if (!model.title || typeof model.title !== "string") err("title is required");
-  if (!Array.isArray(model.nodes) || model.nodes.length === 0) err("nodes must be a non-empty array");
+  if (blueprint.schema !== undefined && blueprint.schema !== 1) warn(`schema is ${blueprint.schema}; this renderer knows schema 1`);
+  if (!blueprint.title || typeof blueprint.title !== "string") err("title is required");
+  if (!Array.isArray(blueprint.nodes) || blueprint.nodes.length === 0) err("nodes must be a non-empty array");
 
-  const ownModules = checkModules(model, err);
+  // evidence: what the facts were checked against. "public-sources" is a blueprint
+  // that blueprint:research built from documents, with no code behind it: its
+  // citations are source links, not files.
+  const gen = blueprint.generated && typeof blueprint.generated === "object" ? blueprint.generated : {};
+  if (gen.evidence !== undefined && !EVIDENCE.has(gen.evidence)) err(`generated.evidence "${gen.evidence}" must be one of ${[...EVIDENCE].join(", ")}`);
+  const fromSources = gen.evidence === "public-sources";
+  const isUrl = (u) => typeof u === "string" && /^https?:\/\//.test(u);
+  if (fromSources) for (const k of ["commit", "branch"]) if (gen[k] !== undefined) err(`generated.${k} must be left out when generated.evidence is public-sources: the blueprint comes from published sources, not from a repository`);
+  if (fromSources && !arr(gen.sources).some((s) => s && isUrl(s.url))) warn("generated.evidence is public-sources but generated.sources has no url; list every source the blueprint cites, with its url");
+
+  const ownModules = checkModules(blueprint, err);
   const moduleIds = ctx.modules ? new Set(ctx.modules) : ownModules;
   const moduleOk = (id) => moduleIds.has(id) && id !== ctx.current;
 
-  const nodes = arr(model.nodes);
-  const edges = arr(model.edges);
-  const flows = arr(model.flows);
-  const states = arr(model.states);
+  const nodes = arr(blueprint.nodes);
+  const edges = arr(blueprint.edges);
+  const flows = arr(blueprint.flows);
+  const states = arr(blueprint.states);
 
   const nodeIds = new Map();
   const tableIds = new Set();
@@ -121,8 +132,9 @@ export function checkModel(model, ctx = {}) {
       if (typeof n.module !== "string" || !moduleOk(n.module)) err(`node "${n.id}": module "${n.module}" is not ${moduleIds.size ? "another module of this guide" : "a module: only a guide split into modules links nodes to modules"}`);
     }
     if (!n.detail || !n.detail.summary) warn(`node "${n.id}" has no detail.summary; clicking it shows little`);
-    if (n.detail && (!n.detail.files || !n.detail.files.length) && !n.inferred && !n.external && !n.module && n.kind !== "external" && n.kind !== "actor") {
-      warn(`node "${n.id}" cites no files and is not marked inferred`);
+    const cites = fromSources ? arr(n.detail && n.detail.links).some((l) => l && isUrl(l.url)) : arr(n.detail && n.detail.files).length > 0;
+    if (n.detail && !cites && !n.inferred && !n.module && n.kind !== "actor" && (fromSources || (!n.external && n.kind !== "external"))) {
+      warn(fromSources ? `node "${n.id}" links no source and is not marked inferred` : `node "${n.id}" cites no files and is not marked inferred`);
     }
     const seen = new Set();
     arr(n.tables).forEach((t, j) => {
@@ -146,7 +158,7 @@ export function checkModel(model, ctx = {}) {
     }
   });
 
-  const zones = arr(model.zones);
+  const zones = arr(blueprint.zones);
   const zoneBox = (z) => ({ c1: z.col, r1: z.row, c2: z.col + (z.colSpan || 1), r2: z.row + (z.rowSpan || 1) });
   zones.forEach((z, i) => {
     if (!Number.isInteger(z.col) || !Number.isInteger(z.row)) return err(`zones[${i}] needs integer col and row`);
@@ -217,7 +229,7 @@ export function checkModel(model, ctx = {}) {
 
   const section = (name, check) => {
     const seen = new Set();
-    arr(model[name]).forEach((o, i) => {
+    arr(blueprint[name]).forEach((o, i) => {
       const at = `${name}[${i}]`;
       if (!o || typeof o !== "object") return err(`${at} must be an object`);
       if (!o.id || !ID.test(o.id)) return err(`${at}.id "${o.id}" must match ${ID}`);
@@ -233,6 +245,7 @@ export function checkModel(model, ctx = {}) {
   const refOwner = new Map();
   const decisionIds = section("decisions", (d, at) => {
     if (!d.why) warn(`${at} has no why; a decision without its reason explains nothing`);
+    if (fromSources && !d.source && !d.inferred) warn(`${at} names no source and is not marked inferred`);
     if (d.ref === undefined) return;
     const list = [].concat(d.ref);
     if (!list.length || list.some((r) => typeof r !== "string" || !r)) return err(`${at}: ref must be a string or a non-empty list of strings`);
@@ -243,6 +256,7 @@ export function checkModel(model, ctx = {}) {
   });
   const failureIds = section("failures", (f, at) => {
     if (!f.effect) warn(`${at} has no effect; say what the user or the system sees`);
+    if (fromSources && !f.source && !f.inferred) warn(`${at} names no source and is not marked inferred`);
     if (!arr(f.nodes).length && !arr(f.edges).length && !arr(f.tables).length) warn(`${at} highlights nothing`);
   });
   section("lifecycles", (l, at) => {
@@ -271,14 +285,14 @@ export function checkModel(model, ctx = {}) {
     });
   }
 
-  // covers: what the source design document names. Each item must appear somewhere in the model, caveats included.
-  if (model.covers !== undefined) {
-    if (!Array.isArray(model.covers)) err("covers must be a list of strings");
+  // covers: what the source design document names. Each item must appear somewhere in the blueprint, caveats included.
+  if (blueprint.covers !== undefined) {
+    if (!Array.isArray(blueprint.covers)) err("covers must be a list of strings");
     else {
-      const { covers, ...rest } = model;
+      const { covers, ...rest } = blueprint;
       const text = walkStrings(rest, "", []).map(([, v]) => v).join("\n").toLowerCase();
       const missing = covers.filter((c) => typeof c === "string" && !refOwner.has(c) && !text.includes(c.toLowerCase()));
-      if (missing.length) warn(`covers: ${missing.length} of ${covers.length} item(s) are not in the model; add each, or list it in caveats as left out: ${missing.join(", ")}`);
+      if (missing.length) warn(`covers: ${missing.length} of ${covers.length} item(s) are not in the blueprint; add each, or list it in caveats as left out: ${missing.join(", ")}`);
     }
   }
 
@@ -304,8 +318,8 @@ export function checkModel(model, ctx = {}) {
   // Animations: optional. Each flow (or the overview) shows at most one, in a third view beside Map and Sequence.
   const animIds = new Set();
   const animFlow = new Map();
-  if (model.animations !== undefined && !Array.isArray(model.animations)) err("animations must be an array");
-  arr(model.animations).forEach((a, i) => {
+  if (blueprint.animations !== undefined && !Array.isArray(blueprint.animations)) err("animations must be an array");
+  arr(blueprint.animations).forEach((a, i) => {
     const at = `animations[${i}]`;
     if (!a || typeof a !== "object") return err(`${at} must be an object`);
     if (!a.id || !ID.test(a.id)) return err(`${at}.id "${a.id}" must match ${ID}`);
@@ -313,46 +327,46 @@ export function checkModel(model, ctx = {}) {
     animIds.add(a.id);
     if (!a.title || typeof a.title !== "string") err(`animation "${a.id}" needs a title`);
     const src = a.src;
-    if (typeof src !== "string" || !src) err(`animation "${a.id}" needs src, an HTML file path relative to the model`);
+    if (typeof src !== "string" || !src) err(`animation "${a.id}" needs src, an HTML file path relative to the blueprint`);
     else if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith("//")) err(`animation "${a.id}": src "${src}" must be a local file, not a URL`);
-    else if (isAbsolute(src) || normalize(src).split(/[\\/]/).includes("..")) err(`animation "${a.id}": src "${src}" must stay inside the model's folder`);
+    else if (isAbsolute(src) || normalize(src).split(/[\\/]/).includes("..")) err(`animation "${a.id}": src "${src}" must stay inside the blueprint's folder`);
     else if (!/\.html?$/i.test(src)) err(`animation "${a.id}": src "${src}" must be an .html file`);
     if (a.flows !== undefined && !Array.isArray(a.flows)) err(`animation "${a.id}": flows must be an array of flow ids`);
     const shownOn = a.flows === undefined ? ["overview"] : arr(a.flows);
     if (Array.isArray(a.flows) && !a.flows.length) warn(`animation "${a.id}" has an empty flows list, so no flow shows it; leave flows out to show it on the overview`);
     shownOn.forEach((fid) => {
-      if (!flowIds.has(fid) || (fid === "overview" && model.overview === false)) return err(`animation "${a.id}": flow "${fid}" does not exist`);
+      if (!flowIds.has(fid) || (fid === "overview" && blueprint.overview === false)) return err(`animation "${a.id}": flow "${fid}" does not exist`);
       if (animFlow.has(fid)) err(`flow "${fid}" has two animations ("${animFlow.get(fid)}" and "${a.id}"); a flow shows at most one`);
       else animFlow.set(fid, a.id);
     });
   });
 
-  arr(model.questions).forEach((q, i) => {
+  arr(blueprint.questions).forEach((q, i) => {
     const at = `questions[${i}]`;
     if (!q || !q.q || !q.a) return err(`${at} needs q and a`);
     if (q.show !== undefined && !targetOk(q.show)) err(`${at}: show "${q.show}" is not a flow, flow/step, or node:, table:, edge:, decision:, failure:, anim: or module: target`);
   });
 
-  if (model.access) {
-    const cols = arr(model.access.columns).length;
-    arr(model.access.rows).forEach((r, i) => {
+  if (blueprint.access) {
+    const cols = arr(blueprint.access.columns).length;
+    arr(blueprint.access.rows).forEach((r, i) => {
       if (arr(r.cells).length !== cols) err(`access.rows[${i}] has ${arr(r.cells).length} cells but there are ${cols} columns`);
     });
   }
 
-  for (const [path, s] of walkStrings(model, "", [])) {
+  for (const [path, s] of walkStrings(blueprint, "", [])) {
     for (const [re, what] of SECRET_PATTERNS) {
       if (re.test(s)) { warn(`${path} looks like it holds ${what}; remove it before you share the diagram`); break; }
     }
   }
 
-  // Explanation gaps. These read as advice to the agent that wrote the model.
-  if (!model.overview || !model.overview.text) hint("overview.text is empty; say in 2 or 3 paragraphs how the parts work together");
-  if (model.overview && !arr(model.overview.points).length) hint("overview.points is empty; add 3 to 5 key ideas a reader must hold to understand the system");
+  // Explanation gaps. These read as advice to the agent that wrote the blueprint.
+  if (!blueprint.overview || !blueprint.overview.text) hint("overview.text is empty; say in 2 or 3 paragraphs how the parts work together");
+  if (blueprint.overview && !arr(blueprint.overview.points).length) hint("overview.points is empty; add 3 to 5 key ideas a reader must hold to understand the system");
   if (flows.length < 2) hint(`${flows.length} flow(s); most systems need 2 to 6 to explain their main scenarios`);
-  if (!arr(model.decisions).length) hint("no decisions; add the 2 to 5 choices that shaped the design, each with its reason and cost");
-  if (!arr(model.failures).length) hint("no failures; add what happens when the main dependencies fail, and how the system recovers");
-  if (!arr(model.questions).length) hint("no questions; add 3 to 6 questions a newcomer asks, each with a short answer and a show target");
+  if (!arr(blueprint.decisions).length) hint("no decisions; add the 2 to 5 choices that shaped the design, each with its reason and cost");
+  if (!arr(blueprint.failures).length) hint("no failures; add what happens when the main dependencies fail, and how the system recovers");
+  if (!arr(blueprint.questions).length) hint("no questions; add 3 to 6 questions a newcomer asks, each with a short answer and a show target");
   edges.forEach((e) => { if (e && e.id && !usedEdges.has(e.id)) hint(`edge "${e.id}" is in no flow; readers see it only in the overview`); });
   const touched = new Set(usedNodes);
   edges.forEach((e) => { if (e && typeof e.from === "string" && typeof e.to === "string") { touched.add(e.from.split(".")[0]); touched.add(e.to.split(".")[0]); } });
@@ -361,20 +375,20 @@ export function checkModel(model, ctx = {}) {
 
   let layout = null;
   if (!errors.length) {
-    layout = loadLayout().compute(model);
+    layout = loadLayout().compute(blueprint);
     layout.warnings.forEach((w) => warn(`layout: ${w}`));
   }
   return { errors, warnings, hints, layout };
 }
 
-// Reads the HTML file of each animation, relative to baseDir (the model's folder).
+// Reads the HTML file of each animation, relative to baseDir (the blueprint's folder).
 // Returns { errors, warnings, html } where html maps an animation id to its content.
-export function loadAnimations(model, baseDir) {
+export function loadAnimations(blueprint, baseDir) {
   const errors = [];
   const warnings = [];
   const html = new Map();
   const root = resolve(baseDir);
-  for (const a of arr(model && model.animations)) {
+  for (const a of arr(blueprint && blueprint.animations)) {
     if (!a || !a.id || typeof a.src !== "string") continue;
     const file = resolve(root, a.src);
     if (file !== root && !file.startsWith(root + sep)) continue;
@@ -418,13 +432,13 @@ addEventListener("keydown",function(e){if(e.defaultPrevented||/^(INPUT|TEXTAREA|
 const ANIM_HEAD = ANIM_CSP + ANIM_BRIDGE;
 const withCsp = (h) => (/<head(?:\s[^>]*)?>/i.test(h) ? h.replace(/<head(?:\s[^>]*)?>/i, (m) => m + ANIM_HEAD) : ANIM_HEAD + h);
 
-// Returns a copy of the model with each animation's HTML, from loadAnimations, inside it.
-export function embedAnimations(model, html) {
-  if (!Array.isArray(model.animations)) return model;
-  return { ...model, animations: model.animations.map((a) => ({ ...a, html: withCsp((a && html.get(a.id)) ?? "") })) };
+// Returns a copy of the blueprint with each animation's HTML, from loadAnimations, inside it.
+export function embedAnimations(blueprint, html) {
+  if (!Array.isArray(blueprint.animations)) return blueprint;
+  return { ...blueprint, animations: blueprint.animations.map((a) => ({ ...a, html: withCsp((a && html.get(a.id)) ?? "") })) };
 }
 
-export function readModel(path) {
+export function readBlueprint(path) {
   const raw = readFileSync(path, "utf8");
   try {
     return JSON.parse(raw);

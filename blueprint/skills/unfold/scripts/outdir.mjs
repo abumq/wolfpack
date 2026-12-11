@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Usage: node outdir.mjs <slug> [--dir <path>] [--list]
 //
-// Decides where the model and page of one diagram go, creates the folder and
-// prints JSON: { dir, model, page, exists, from, others }.
+// Decides where the blueprint and page of one diagram go, creates the folder and
+// prints JSON: { dir, blueprint, page, exists, from, others, migrated }.
 //
 // Order:
 //   1. --dir <path>          the user named a folder: use it as it is.
-//   2. an existing model     <base>/<slug>/model.json, or the 0.1 default
-//                            docs/architecture/<slug>/model.json (a refresh).
+//   2. an existing blueprint <base>/<slug>/blueprint.json, or the 0.1 default
+//                            docs/architecture/<slug>/blueprint.json (a refresh).
+//                            A model.json from before 0.10 counts, and is
+//                            renamed to blueprint.json (listed in migrated).
 //   3. $BLUEPRINT_DIR        a base folder. Relative paths start at the repo
 //                            root. A base outside the repo gets a <repo>/ level
 //                            so that diagrams of two repos don't mix.
@@ -22,6 +24,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
+import { hasBlueprint, migrateLegacy } from "./lib/set.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -66,9 +69,9 @@ if (process.env.BLUEPRINT_DIR) {
   baseFrom = "BLUEPRINT_DIR";
 }
 
-function titleOf(modelPath) {
+function titleOf(blueprintPath) {
   try {
-    return JSON.parse(readFileSync(modelPath, "utf8")).title || "";
+    return JSON.parse(readFileSync(blueprintPath, "utf8")).title || "";
   } catch {
     return "";
   }
@@ -77,8 +80,8 @@ function titleOf(modelPath) {
 function diagramsIn(dir) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && existsSync(join(dir, d.name, "model.json")))
-    .map((d) => ({ slug: d.name, title: titleOf(join(dir, d.name, "model.json")), dir: join(dir, d.name) }));
+    .filter((d) => d.isDirectory() && hasBlueprint(join(dir, d.name)))
+    .map((d) => ({ slug: d.name, title: titleOf(join(dir, d.name, "blueprint.json")) || titleOf(join(dir, d.name, "model.json")), dir: join(dir, d.name) }));
 }
 
 const legacyBase = join(root, "docs", "architecture");
@@ -94,10 +97,10 @@ let from;
 if (dirArg) {
   dir = resolve(process.cwd(), expand(dirArg));
   from = "--dir";
-} else if (existsSync(join(base, slug, "model.json"))) {
+} else if (hasBlueprint(join(base, slug))) {
   dir = join(base, slug);
   from = "existing";
-} else if (baseFrom === "default" && existsSync(join(legacyBase, slug, "model.json"))) {
+} else if (baseFrom === "default" && hasBlueprint(join(legacyBase, slug))) {
   dir = join(legacyBase, slug);
   from = "existing";
 } else {
@@ -111,12 +114,14 @@ if (inside(dir, defaultBase)) {
   if (!existsSync(ignore)) writeFileSync(ignore, "# Created by blueprint. Set BLUEPRINT_DIR to keep diagrams in a folder you commit.\n*\n");
 }
 
-const model = join(dir, "model.json");
+const migrated = migrateLegacy(dir);
+const blueprint = join(dir, "blueprint.json");
 console.log(JSON.stringify({
   dir,
-  model,
+  blueprint,
   page: join(dir, "index.html"),
-  exists: existsSync(model),
+  exists: existsSync(blueprint),
   from,
   others: others.filter((o) => o.dir !== dir).map((o) => o.slug),
+  migrated,
 }, null, 2));

@@ -2,15 +2,15 @@
 // Usage: node outdir.mjs <slug> --ref <ref-slug> [--base-commit <sha>] [--head-commit <sha>] [--dir <path>]
 //
 // Decides where a comparison goes, creates the folder and prints JSON:
-//   { dir, current, after, change, page, from, reuse, unfoldModel, afterStale }
+//   { dir, current, after, change, page, from, reuse, unfoldBlueprint, afterStale }
 //
 // The folder is <base>/<slug>--vs-<ref-slug>/, next to unfold's <base>/<slug>/,
 // with the same base as unfold: --dir, else $BLUEPRINT_DIR, else
-// <repo root>/.blueprint (which ignores itself in git). The current model is
-// current.json, not model.json, so unfold's --list never shows a comparison.
+// <repo root>/.blueprint (which ignores itself in git). The current blueprint is
+// current.json, not blueprint.json, so unfold's --list never shows a comparison.
 //
 // reuse:      "self"   current.json here was built at the baseline commit.
-//             "unfold" unfold's <slug>/model.json was built at the baseline
+//             "unfold" unfold's <slug>/blueprint.json was built at the baseline
 //                      commit: copy it to current.json.
 //             null     research the baseline.
 // afterStale: true when after.json is missing or was built at another head.
@@ -19,6 +19,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
+import { migrateLegacy } from "../../unfold/scripts/lib/set.mjs";
 
 const args = process.argv.slice(2);
 const VALUED = ["--ref", "--base-commit", "--head-commit", "--dir"];
@@ -66,12 +67,14 @@ const sameCommit = (a, b) => !!a && !!b && a.length >= 7 && b.length >= 7 && (a.
 
 const current = join(dir, "current.json");
 const after = join(dir, "after.json");
-const unfoldModel = [join(base, slug, "model.json"), join(root, "docs", "architecture", slug, "model.json")].find(existsSync) || null;
+const unfoldDirs = [join(base, slug), join(root, "docs", "architecture", slug)];
+unfoldDirs.forEach(migrateLegacy);
+const unfoldBlueprint = unfoldDirs.map((d) => join(d, "blueprint.json")).find(existsSync) || null;
 const baseCommit = flag("--base-commit");
 const headCommit = flag("--head-commit");
 let reuse = null;
 if (baseCommit && existsSync(current) && sameCommit(commitOf(current), baseCommit)) reuse = "self";
-else if (baseCommit && unfoldModel && sameCommit(commitOf(unfoldModel), baseCommit)) reuse = "unfold";
+else if (baseCommit && unfoldBlueprint && sameCommit(commitOf(unfoldBlueprint), baseCommit)) reuse = "unfold";
 
 console.log(JSON.stringify({
   dir,
@@ -81,6 +84,6 @@ console.log(JSON.stringify({
   page: join(dir, "index.html"),
   from,
   reuse,
-  unfoldModel,
+  unfoldBlueprint,
   afterStale: !existsSync(after) || !headCommit || !sameCommit(commitOf(after), headCommit),
 }, null, 2));

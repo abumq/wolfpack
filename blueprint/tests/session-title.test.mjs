@@ -33,6 +33,13 @@ test("a preview prompt names the subject and the change", () => {
   assert.ok(long.length <= 60 && long.endsWith("… vs PR #77"), long);
 });
 
+test("a research prompt gets its own prefix", () => {
+  assert.equal(titleFor("/blueprint:research Slack message delivery design"), "Blueprint research: Slack message delivery design");
+  assert.equal(titleFor("/blueprint:research how does Figma multiplayer work? --out docs/research"), "Blueprint research: Figma multiplayer work");
+  assert.equal(titleFor("/blueprint:research"), "Blueprint research");
+  assert.equal(titleFor("/blueprint:researcher x"), null);
+});
+
 test("other prompts get no title", () => {
   assert.equal(titleFor("explain how billing works"), null);
   assert.equal(titleFor("/blueprint:unfolder billing"), null);

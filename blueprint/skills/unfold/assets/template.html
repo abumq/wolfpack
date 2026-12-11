@@ -380,14 +380,14 @@ body.present .modnav{display:none}
   <footer>Keys: &larr; &rarr; step &middot; Space play &middot; 1&ndash;9 flows &middot; S sequence &middot; A animation &middot; / find &middot; + &minus; 0 zoom &middot; F full screen &middot; P present &middot; Esc close.<span id="modkeys" hidden> &middot; Double-click a part marked &#x2197; to open its module.</span> Built with <a href="https://github.com/abumq/wolfpack/tree/master/blueprint" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">blueprint</a>.</footer>
 </div>
 <div class="tip" id="tip" role="tooltip"></div>
-<script id="model-data" type="application/json">__MODEL_JSON__</script>
+<script id="blueprint-data" type="application/json">__BLUEPRINT_JSON__</script>
 <script>
 __LAYOUT_JS__
 </script>
 <script>
 (function () {
 "use strict";
-const M = JSON.parse(document.getElementById("model-data").textContent);
+const M = JSON.parse(document.getElementById("blueprint-data").textContent);
 const BL = BlueprintLayout;
 const LAY = BL.compute(M);
 const NS = "http://www.w3.org/2000/svg";
@@ -493,7 +493,11 @@ function detailHtml(d) {
     + calloutHtml(d.callout) + factsHtml(d.facts) + filesHtml(d.files) + decisionsHtml(d.decisions)
     + (d.links && d.links.length ? "<h3>Links</h3><ul>" + d.links.filter((l) => /^https?:/.test(l.url || "")).map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || l.url)}</a></li>`).join("") + "</ul>" : "");
 }
-const UNVERIFIED = "<div class='callout unverified'><strong>Not verified in code.</strong> This comes from a design document or an inference. Check it before you rely on it.</div>";
+const FROM_SOURCES = !!(M.generated && M.generated.evidence === "public-sources");
+const NOT_VERIFIED = FROM_SOURCES ? "Not stated by a source" : "Not verified in code";
+const UNVERIFIED = FROM_SOURCES
+  ? "<div class='callout unverified'><strong>Not stated by a source.</strong> This is an inference from what the sources do say. Check it before you rely on it.</div>"
+  : "<div class='callout unverified'><strong>Not verified in code.</strong> This comes from a design document or an inference. Check it before you rely on it.</div>";
 function endName(end, html) {
   const p = parseEnd(end), n = NODES[p.node], t = p.table && tableOf(p.node, p.table);
   const base = (n && n.title) || p.node;
@@ -746,7 +750,7 @@ const legend = $("legend");
 legend.innerHTML = STATES.map((s) => `<span><i class="${s.dashed ? "dash" : ""}" style="border-color:${colorVar(s.color)}"></i>${esc(s.label || s.id)}</span>`).join("")
   + (FLOWS.some((f) => !f.overview) ? `<span><i class="num">1</i>Step that uses the line</span>` : "")
   + (Object.values(NODES).some((n) => n.external || n.kind === "external") ? `<span><i class="box"></i>Outside the system</span>` : "")
-  + (Object.values(NODES).some((n) => n.inferred) || Object.values(EDGES).some((e) => e.inferred) ? `<span><i class="q">?</i> Not verified in code</span>` : "");
+  + (Object.values(NODES).some((n) => n.inferred) || Object.values(EDGES).some((e) => e.inferred) ? `<span><i class="q">?</i> ${NOT_VERIFIED}</span>` : "");
 
 /* ---------- zoom and pan ---------- */
 let vb = {x: 0, y: 0, w: W, h: H}, vbAnim = 0;
@@ -1278,11 +1282,12 @@ function sourcesView() {
   let h = "<p class='eyebrow'>Provenance</p><h2>Sources and caveats</h2>";
   const rows = [];
   if (g.date) rows.push(["Generated", esc(g.date)]);
-  if (g.commit) rows.push(["Commit", `<code>${esc(g.commit)}</code>`]);
-  if (g.branch) rows.push(["Branch", `<code>${esc(g.branch)}</code>`]);
+  if (g.commit && !FROM_SOURCES) rows.push(["Commit", `<code>${esc(g.commit)}</code>`]);
+  if (g.branch && !FROM_SOURCES) rows.push(["Branch", `<code>${esc(g.branch)}</code>`]);
   if (g.basis) rows.push(["Built from", esc(g.basis)]);
+  if (FROM_SOURCES) rows.push(["Evidence", "Published sources only, with no access to the code. Each fact links to the source that states it."]);
   if (rows.length) h += "<table class='t'><tbody>" + rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("") + "</tbody></table>";
-  if (g.sources && g.sources.length) h += "<h3>Documents read</h3><ul class='files'>" + g.sources.map((s) => {
+  if (g.sources && g.sources.length) h += `<h3>${FROM_SOURCES ? "Sources" : "Documents read"}</h3><ul class='files'>` + g.sources.map((s) => {
     const o = typeof s === "string" ? {label: s} : s;
     return "<li>" + (o.url && /^https?:/.test(o.url) ? `<a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">${esc(o.label || o.url)}</a>` : esc(o.label || o.url || "")) + "</li>";
   }).join("") + "</ul>";
@@ -1291,7 +1296,7 @@ function sourcesView() {
   Object.values(EDGES).forEach((e) => { if (e.inferred) unv.push(`<button class="chip" data-open="edge:${esc(e.id)}">${esc(e.label || e.id)}</button>`); });
   Object.values(DECISIONS).forEach((d) => { if (d.inferred) unv.push(`<button class="chip" data-open="decision:${esc(d.id)}">${esc(dName(d))}</button>`); });
   Object.values(FAILURES).forEach((f) => { if (f.inferred) unv.push(`<button class="chip" data-open="failure:${esc(f.id)}">${esc(f.title || f.id)}</button>`); });
-  if (unv.length) h += "<h3>Not verified in code</h3><div class='chips'>" + unv.join("") + "</div>";
+  if (unv.length) h += `<h3>${NOT_VERIFIED}</h3><div class='chips'>` + unv.join("") + "</div>";
   if (arr(M.caveats).length) h += "<h3>Caveats</h3><ul>" + M.caveats.map((c) => "<li>" + inline(c) + "</li>").join("") + "</ul>";
   if (!rows.length && !unv.length && !arr(M.caveats).length) h += "<p class='hint'>No provenance recorded.</p>";
   return h;

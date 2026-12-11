@@ -1,4 +1,4 @@
-// Checks specific to a comparison: change.json, and how the after model
+// Checks specific to a comparison: change.json, and how the after blueprint
 // relates to the current one.
 
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -15,7 +15,7 @@ export function checkChange(change) {
   return errors;
 }
 
-// Warnings about the after model compared with the current one.
+// Warnings about the after blueprint compared with the current one.
 export function checkPair(before, after, diff) {
   const warnings = [];
   const kinds = new Map(arr(before.nodes).map((n) => [n.id, n.kind || "service"]));

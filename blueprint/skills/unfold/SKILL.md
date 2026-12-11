@@ -8,20 +8,20 @@ argument-hint: "<what to explain> [design doc: path, URL or artifact link] [--de
 
 Build one interactive guide that explains how a system works: the moving parts, the data stores and tables, the flows between them step by step, why it is built this way, and what happens when a part fails.
 
-You write a **system model** (JSON). The bundled script validates it and renders it into a self-contained HTML page. You never hand-write the HTML: the renderer handles layout, edge routing, the sequence view, animation, panels, search and themes.
+You write a **blueprint** (JSON). The bundled script validates it and renders it into a self-contained HTML page. You never hand-write the HTML: the renderer handles layout, edge routing, the sequence view, animation, panels, search and themes.
 
 Request: `$ARGUMENTS`
 
 ## Files in this skill
 
-- `references/model-format.md`: the model format. Read it before you write the model.
+- `references/blueprint-format.md`: the blueprint format. Read it before you write the blueprint.
 - `references/discovery.md`: where to look in a codebase, by stack. Read it before phase 2.
 - `references/full-depth.md`: how to cover a large design document in full. Read it only at full depth.
 - `scripts/outdir.mjs <slug> [--dir <folder>] [--list]`: decides where the files go and creates the folder.
 - `scripts/size.mjs <path>...`: counts the subject's source lines and says whether one page explains it or the guide splits into modules.
-- `scripts/build.mjs <model.json> <out.html>`: validates, then renders. For a guide split into modules, builds every page of it.
-- `scripts/validate.mjs <model.json>`: validates only.
-- `assets/`: the renderer (`template.html`, `layout.js`) and `model.schema.json`.
+- `scripts/build.mjs <blueprint.json> <out.html>`: validates, then renders. For a guide split into modules, builds every page of it.
+- `scripts/validate.mjs <blueprint.json>`: validates only.
+- `assets/`: the renderer (`template.html`, `layout.js`) and `blueprint.schema.json`.
 
 Run scripts with `node` (version 18 or later) from this skill's directory, or pass absolute paths. If `node` is missing, tell the user that the skill needs Node 18+ and stop.
 
@@ -46,22 +46,22 @@ node <skill-dir>/scripts/outdir.mjs <slug>                 # the default rules
 node <skill-dir>/scripts/outdir.mjs <slug> --dir <folder>  # the user named a folder
 ```
 
-It prints `dir`, `model`, `page`, `exists` and `from`. Use `--dir` only when the user named a folder ("save it in docs/arch", `--out ~/notes/billing`). Otherwise the script decides, in this order: an existing model for this slug (a refresh), then the `BLUEPRINT_DIR` environment variable, then `.blueprint/<slug>/` at the repo root. The default folder ignores itself in git, so it adds nothing to `git status`. To find an earlier diagram when the user names it loosely ("update the billing one"), run it with `--list`.
+It prints `dir`, `blueprint`, `page`, `exists` and `from`. Use `--dir` only when the user named a folder ("save it in docs/arch", `--out ~/notes/billing`). Otherwise the script decides, in this order: an existing blueprint for this slug (a refresh), then the `BLUEPRINT_DIR` environment variable, then `.blueprint/<slug>/` at the repo root. The default folder ignores itself in git, so it adds nothing to `git status`. To find an earlier diagram when the user names it loosely ("update the billing one"), run it with `--list`.
 
-For a guide split into modules, the folder is the overview's, and each module's model goes in `modules/<id>/model.json` under it.
+For a guide split into modules, the folder is the overview's, and each module's blueprint goes in `modules/<id>/blueprint.json` under it.
 
-If `exists` is true, this is a **refresh**: load the model, find what changed (`git diff <generated.commit>..HEAD -- <the cited files>`), update only what changed, and keep the layout positions.
+If `exists` is true, this is a **refresh**: load the blueprint, find what changed (`git diff <generated.commit>..HEAD -- <the cited files>`), update only what changed, and keep the layout positions. A blueprint with `generated.evidence: "public-sources"` has no commit: `blueprint:research` refreshes it from newer sources instead.
 
 ## Modules: a big system
 
-When phase 0 chose modules, the guide is an overview page and one page per module, linked by a sidebar. Each page is a normal model at the usual summary sizes; the split is what lets a big system keep them. The format is in `references/model-format.md`, under "modules".
+When phase 0 chose modules, the guide is an overview page and one page per module, linked by a sidebar. Each page is a normal blueprint at the usual summary sizes; the split is what lets a big system keep them. The format is in `references/blueprint-format.md`, under "modules".
 
 1. **Pick the modules.** Start from `largest` in the `size.mjs` output, the deployables and the product areas. A module is a part a reader would learn on its own: a service, a bounded context, or a group of jobs that change together. 2 to 16 of them, each with an id, a title, a one-line summary and its paths. Shared code that every module uses is not a module: it shows as a shared node. Assign each path by what it does, not by its folder or name: read its entry point and its callers, and put it in the module whose summary covers that behaviour. For example, a webhook that approves an app goes with apps, even when it sits in the same folder as the jobs code. A path that no module's summary covers is left out, and the overview's `caveats` say so.
 2. **Ask the user.** Show the modules with their sizes and ask one question: "Explain all N: <titles>?", with "Yes, all N" first and "Leave some out" second. On "Leave some out", ask which to keep, as one multi-select question. If `coarse` is true, first say that each module page will stay high level and offer a narrower subject. If you can't ask, explain all of them and say so in the final message.
-3. **Map how the modules connect, yourself.** Before any module, find what crosses module borders: the calls between modules, the shared stores and tables, the topics one module publishes and another consumes, and the actors and external services. This is the overview model's content, and each module needs it to show its neighbours.
-4. **Write the module models in parallel.** Run one sub-agent per module, at most 6 at once, if your environment has them; otherwise do the modules one at a time. Give each: the module's id, title and paths; the list of all module ids and titles; the shared parts from step 3; the request's audience and depth; and the instruction to follow phases 1 to 3 of this skill for its module only, to write `modules/<id>/model.json`, to link each part of another module with a node that has `"module": "<id>"` instead of explaining it, and to run `validate.mjs` on its model and fix its own `[<id>]` messages, but not to build. Its model is a full model: map, overview, flows, decisions, failures, questions. Tell it too: if a path it was given does not serve the module's summary, it leaves that path out of the model (no node, flow, failure or question for it) and names the path in its reply, with the module it belongs to. Move each path handed back to the module named, update that module's `paths`, and add the missing part to that module's model, or have its sub-agent do so if it is still running.
-5. **Write the overview model** at the `model` path: the `modules` list, one node per module with `"module": "<id>"`, the shared stores, actors and external services, and 2 to 6 flows that cross modules. Its decisions are about the split and the shared parts; its failures are the ones that reach more than one module. Point questions at a module with `"show": "module:<id>"`.
-6. **Build once** from the overview model in phase 4. It checks and renders every page together, and prefixes each message with the page it comes from.
+3. **Map how the modules connect, yourself.** Before any module, find what crosses module borders: the calls between modules, the shared stores and tables, the topics one module publishes and another consumes, and the actors and external services. This is the overview blueprint's content, and each module needs it to show its neighbours.
+4. **Write the module blueprints in parallel.** Run one sub-agent per module, at most 6 at once, if your environment has them; otherwise do the modules one at a time. Give each: the module's id, title and paths; the list of all module ids and titles; the shared parts from step 3; the request's audience and depth; and the instruction to follow phases 1 to 3 of this skill for its module only, to write `modules/<id>/blueprint.json`, to link each part of another module with a node that has `"module": "<id>"` instead of explaining it, and to run `validate.mjs` on its blueprint and fix its own `[<id>]` messages, but not to build. Its blueprint is a full blueprint: map, overview, flows, decisions, failures, questions. Tell it too: if a path it was given does not serve the module's summary, it leaves that path out of the blueprint (no node, flow, failure or question for it) and names the path in its reply, with the module it belongs to. Move each path handed back to the module named, update that module's `paths`, and add the missing part to that module's blueprint, or have its sub-agent do so if it is still running.
+5. **Write the overview blueprint** at the `blueprint` path: the `modules` list, one node per module with `"module": "<id>"`, the shared stores, actors and external services, and 2 to 6 flows that cross modules. Its decisions are about the split and the shared parts; its failures are the ones that reach more than one module. Point questions at a module with `"show": "module:<id>"`.
+6. **Build once** from the overview blueprint in phase 4. It checks and renders every page together, and prefixes each message with the page it comes from.
 
 A **refresh** diffs each module's `paths` since `generated.commit` and updates only the modules that changed, plus the overview when what crosses module borders changed.
 
@@ -73,6 +73,8 @@ A design document gives you the components, flows and decisions without reading 
 2. Draft the component list, the data stores and tables, 2 to 6 flows, and the decisions with their reasons.
 3. Note each claim that the code can confirm: names, schedules, concurrency, limits, retention, table names, statuses, retries, permissions.
 4. Go to phase 2 in **verify mode**: confirm the noted claims and find the file and line for each component. Don't explore beyond that.
+
+**A research dossier** (its first line is `<!-- blueprint:research dossier -->`, written by `blueprint:research`) describes a system whose code you don't have. Don't run `size.mjs` or phase 2. Every claim in it is already marked `[V]` (a source states it), `[I]` (inferred) or a gap. Write the blueprint as `references/blueprint-format.md` says under `generated.evidence`: no `generated.commit` or `generated.branch`, source links instead of files, `"inferred": true` for each `[I]` claim, a caveat for each gap and conflict, and nothing the dossier doesn't contain. Leave a decision's `alternatives` or `cost`, or a failure's `recovery` or `detect`, out when the dossier doesn't give it, even if you could find it in a source.
 
 If the document and the code disagree, the code wins. Put the disagreement in `caveats`. If the code doesn't exist yet (a design for future work), mark those parts `"inferred": true` and set `generated.basis` to say so.
 
@@ -93,9 +95,9 @@ For a large codebase, run up to 4 parallel sub-agents (for example the Explore a
 
 **Fact format.** Record every fact as `claim | file:line`. A fact without a file reference is `inferred`.
 
-## Phase 3: Write the model
+## Phase 3: Write the blueprint
 
-Read `references/model-format.md`, then write the model to the `model` path from phase 0. The sizes below are for summary depth; `references/full-depth.md` replaces them at full depth. Build it in layers. Each layer answers a question a reader brings to the page.
+Read `references/blueprint-format.md`, then write the blueprint to the `blueprint` path from phase 0. The sizes below are for summary depth; `references/full-depth.md` replaces them at full depth. Build it in layers. Each layer answers a question a reader brings to the page.
 
 1. **Map: what are the parts?** One node per moving part or store, 6 to 16 nodes. Put tables inside their store node. Merge minor helpers into the node that owns them. Place nodes on the grid in reading order: callers on the left, stores and externals on the right, async work in the middle. Group them with zones. One edge per real interaction, labelled with a verb phrase of at most 28 characters, with a data `state` so the colours mean something.
 2. **Overview: what is it for?** `overview.text`: 2 or 3 short paragraphs on how the whole holds together. `overview.points`: the 3 to 5 key ideas a reader must hold, for example "bytes never pass through the API". `overview.files`: 2 to 4 files to start reading the code at.
@@ -105,27 +107,27 @@ Read `references/model-format.md`, then write the model to the `model` path from
 6. **Lifecycles: how does the data change?** One per status column that a flow moves, with its states and the transitions, each with the node or edge that makes it.
 7. **Questions: what will a newcomer ask?** 3 to 6 questions with short answers, each with a `show` target that opens the step, part, decision or failure that answers it.
 8. **Details and reference.** Each node gets a summary, key facts with sources and files with lines. Add `numbers`, a `glossary` for each term a newcomer won't know, `access` when roles matter, and `caveats`.
-9. **Animation (rare).** Only when a scenario is about movement over time that the map and the sequence can't show, write one small self-contained `.html` file next to the model and list it in `animations`. Most models have none, and a flow shows at most one. `references/model-format.md` has the rules.
-10. **Provenance.** Set `generated.date` (today), `generated.commit` (`git rev-parse --short HEAD`), `generated.basis` and `generated.sources`. Mark everything you could not confirm `"inferred": true`.
+9. **Animation (rare).** Only when a scenario is about movement over time that the map and the sequence can't show, write one small self-contained `.html` file next to the blueprint and list it in `animations`. Most blueprints have none, and a flow shows at most one. `references/blueprint-format.md` has the rules.
+10. **Provenance.** Set `generated.date` (today), `generated.commit` (`git rev-parse --short HEAD`), `generated.basis` and `generated.sources`. A blueprint from a research dossier has no `commit` or `branch`: it isn't tied to any repository, so set `generated.evidence: "public-sources"` instead. Mark everything you could not confirm `"inferred": true`.
 
 Write for the audience: short sentences, active voice, concrete names. Explain a term the first time, or add it to `glossary`.
 
 ## Phase 4: Build and fix
 
 ```bash
-node <skill-dir>/scripts/build.mjs <model> <page>
+node <skill-dir>/scripts/build.mjs <blueprint> <page>
 ```
 
 - **Errors** stop the build. Fix them and run again.
 - **Layout warnings** (an edge crosses a node, labels overlap, a title is cut) make the map hard to read. Fix them: move a node to another cell, swap two columns, raise `colSpan` or `rowSpan`, set `fromSide`/`toSide`, set `labelAt`, or shorten the label. Run again until no layout warnings remain, or at most 5 rounds. Then list what remains in your final message.
-- **Secret warnings** mean a value that looks like a credential got into the model. Remove it.
+- **Secret warnings** mean a value that looks like a credential got into the blueprint. Remove it.
 - **Hints** point at explanation gaps: an edge that no flow uses, no decisions, no failure modes, no questions. Fill each gap the code or the design can answer. Leave the rest and don't invent content to silence a hint.
 
-If you have a browser or preview tool, open the page and look at the overview, one step of each flow in the map and the sequence view, and one failure. Fix what looks wrong in the model, not in the HTML.
+If you have a browser or preview tool, open the page and look at the overview, one step of each flow in the map and the sequence view, and one failure. Fix what looks wrong in the blueprint, not in the HTML.
 
 ## Phase 5: Check the explanation
 
-Read the model as the audience would. It is done when a reader can answer each of these from the page, without the code:
+Read the blueprint as the audience would. It is done when a reader can answer each of these from the page, without the code:
 
 - What is the system for, and what are its main parts?
 - What starts each flow, and what happens next, in order?
@@ -136,7 +138,7 @@ Read the model as the audience would. It is done when a reader can answer each o
 
 For a guide split into modules, ask them of each module page, and also: from the overview page, which modules are there, and how do they connect? On each module page, check that every node and flow fits the module's one-line summary. A part that fits only "by area" belongs to another module: move it there.
 
-Fix the model for each question it can't answer, then build again. At full depth, then run the coverage check in `references/full-depth.md`.
+Fix the blueprint for each question it can't answer, then build again. At full depth, then run the coverage check in `references/full-depth.md`.
 
 ## Phase 6: Deliver
 
@@ -152,8 +154,8 @@ Fix the model for each question it can't answer, then build again. At full depth
 ## Rules
 
 - **Accuracy first.** Every node, table, edge, number, decision and failure needs a source in the code or the design document. Mark the rest `"inferred": true` and say what you based it on; the page flags it. Don't invent decisions, numbers, reasons or failure behaviour: leave them out instead.
-- **No secrets.** Never put credentials, tokens, keys, connection strings, customer data or personal data in the model, even if they are in the code. Names of environment variables are fine; values are not.
-- **Edit the model, not the HTML.** Hand edits to the page are lost on the next build.
-- **Keep the model readable.** It's the source the user reviews, and maybe commits.
+- **No secrets.** Never put credentials, tokens, keys, connection strings, customer data or personal data in the blueprint, even if they are in the code. Names of environment variables are fine; values are not.
+- **Edit the blueprint, not the HTML.** Hand edits to the page are lost on the next build.
+- **Keep the blueprint readable.** It's the source the user reviews, and maybe commits.
 - **Leave `generated.runs` alone.** The plugin's hook writes it after each turn that builds; on a refresh, keep the earlier entries.
 - **Don't choose the folder yourself.** Use `scripts/outdir.mjs`, so that every run follows the user's setting.

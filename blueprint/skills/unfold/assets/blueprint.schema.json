@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/blueprint/model.schema.json",
-  "title": "blueprint model",
-  "description": "A system model rendered by the blueprint unfold skill. See references/model-format.md.",
+  "$id": "https://example.invalid/blueprint/blueprint.schema.json",
+  "title": "blueprint blueprint",
+  "description": "A blueprint rendered by the blueprint unfold skill. See references/blueprint-format.md.",
   "type": "object",
   "required": [
     "title",
@@ -36,6 +36,11 @@
         },
         "basis": {
           "type": "string"
+        },
+        "evidence": {
+          "type": "string",
+          "enum": ["code", "public-sources"],
+          "description": "What the facts were checked against. code (the default): the repository. public-sources: published documents only, from blueprint:research; citations are source links, not files."
         },
         "sources": {
           "type": "array",
@@ -124,18 +129,18 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Models without a price, left out of costUsd."
+                "description": "Blueprints without a price, left out of costUsd."
               },
               "modules": {
                 "type": "object",
                 "additionalProperties": {
                   "type": "number"
                 },
-                "description": "On an overview model: each module's share of costUsd."
+                "description": "On an overview blueprint: each module's share of costUsd."
               },
               "share": {
                 "const": "module",
-                "description": "On a module model: this entry is the module's share of the run."
+                "description": "On a module blueprint: this entry is the module's share of the run."
               }
             }
           }
@@ -272,7 +277,7 @@
     },
     "modules": {
       "type": "array",
-      "description": "Only in the overview model of a guide split into modules: the modules, each with its own model at modules/<id>/model.json. The build makes one page per model and a sidebar that links them.",
+      "description": "Only in the overview blueprint of a guide split into modules: the modules, each with its own blueprint at modules/<id>/blueprint.json. The build makes one page per blueprint and a sidebar that links them.",
       "minItems": 2,
       "maxItems": 16,
       "items": {
@@ -563,7 +568,7 @@
           },
           "src": {
             "type": "string",
-            "description": "An .html file, relative to the model's folder. The build puts it inside the page."
+            "description": "An .html file, relative to the blueprint's folder. The build puts it inside the page."
           },
           "flows": {
             "type": "array",
@@ -672,7 +677,7 @@
       }
     },
     "covers": {
-      "description": "Items the source design document names (components, tables, settings, flows, dependencies, numbers, decision ids). The checker warns about each one the model does not mention.",
+      "description": "Items the source design document names (components, tables, settings, flows, dependencies, numbers, decision ids). The checker warns about each one the blueprint does not mention.",
       "type": "array",
       "items": {
         "type": "string"

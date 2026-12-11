@@ -1,4 +1,4 @@
-// Builds the "After + marks" model: the after model, plus what the change
+// Builds the "After + marks" blueprint: the after blueprint, plus what the change
 // removes (kept in its old place so the page can draw it as a ghost), plus
 // callouts that say what is new or changed. The page draws it with unfold's
 // renderer, unchanged; the overlay adds the visual marks by id.
@@ -13,7 +13,7 @@ function cellsOf(n) {
 }
 
 // Puts a change note in front of an item's callout. An existing callout moves
-// to the first point so nothing the model said is lost.
+// to the first point so nothing the blueprint said is lost.
 function note(detailHolder, tone, text) {
   const d = (detailHolder.detail = detailHolder.detail || {});
   if (d.callout && d.callout.text) d.points = [d.callout.text, ...arr(d.points)];
@@ -34,7 +34,7 @@ const list = (fields, max = 6) => {
 
 const changedText = (fields) => `**Changed:** ${list(fields)}`.trim();
 
-// Returns { model, marks, warnings }. `marks` lists the ids the overlay marks:
+// Returns { blueprint, marks, warnings }. `marks` lists the ids the overlay marks:
 // { nodes, edges, tables, flows: { added, removed, changed } } with flow ids.
 export function buildMarked(before, after, diff, change = {}) {
   const m = clone(after);
@@ -209,5 +209,5 @@ export function buildMarked(before, after, diff, change = {}) {
     ov.points = [...arr(change.points), ...arr(ov.points)].slice(0, 8);
   }
   if (change.base) m.subtitle = `After merging into ${change.base}${change.baseCommit ? " (" + String(change.baseCommit).slice(0, 7) + ")" : ""}. Marked: new, changed and removed parts.`;
-  return { model: m, marks, warnings };
+  return { blueprint: m, marks, warnings };
 }

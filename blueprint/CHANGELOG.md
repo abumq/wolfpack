@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-12-11
+
+### Added
+
+- `blueprint:research`: explains a system whose code you don't have, from published sources. It searches the owner's docs, engineering blog, papers and talks first, weighs each source by tier (primary, credible secondary, community), cross-checks the key claims, and writes a research dossier (`research.md`) where each claim cites its sources and is marked verified or inferred, with conflicts and gaps listed. It then follows `unfold` with the dossier as the design document, so the page is an ordinary unfold guide.
+- `scripts/check.mjs` of `research` checks the dossier: every claim cites what it rests on, a verified claim rests on a primary source or two secondary publishers and never on community sources alone, every flow step cites claims, and every cited id exists. It hints at claims that rest only on sources over 5 years old.
+- `generated.evidence` in the unfold blueprint: `"public-sources"` marks a blueprint built from published documents. The checker then asks for source links (`detail.links`) on nodes instead of files, and a `source` on each decision and failure that is not inferred. The page says "Not stated by a source" instead of "Not verified in code", and its Sources panel says the blueprint comes from published sources only. Such a blueprint has no `generated.commit` or `branch`: the build rejects them, and the page never shows a commit.
+- The session title `Blueprint research: <summary>` for `/blueprint:research`, and cost records for research runs, like unfold's.
+- The example `examples/photo-sharing-research`: a made-up dossier and the blueprint built from it.
+
+### Changed
+
+- **The model is now called a blueprint.** `model.json` is `blueprint.json` (and `modules/<id>/blueprint.json`), `assets/model.schema.json` is `assets/blueprint.schema.json`, and `references/model-format.md` is `references/blueprint-format.md`. `outdir.mjs` prints `blueprint` instead of `model`, preview's `outdir.mjs` prints `unfoldBlueprint` instead of `unfoldModel`, and the page reads its data from `#blueprint-data`. The skills, messages and docs say blueprint throughout. Cost records still say `models`: those are the AI models a run used.
+- An existing guide keeps working: `outdir.mjs` (unfold's and preview's) renames a `model.json` it finds, and each `modules/<id>/model.json`, to `blueprint.json`, and lists them in `migrated`.
+
 ## [0.9.1] - 2026-12-11
 
 ### Fixed

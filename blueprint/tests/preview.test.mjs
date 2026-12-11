@@ -5,7 +5,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, re
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { diffModels } from "../skills/preview/scripts/lib/diff.mjs";
+import { diffBlueprints } from "../skills/preview/scripts/lib/diff.mjs";
 import { buildMarked } from "../skills/preview/scripts/lib/mark.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,7 +38,7 @@ test("moves, label nudges and line numbers are not changes", () => {
   b.nodes[0].detail.facts[0].source = "a.yaml:40";
   b.edges[0].labelAt = 0.3;
   b.nodes[2].row = 3;
-  const d = diffModels(a, b);
+  const d = diffBlueprints(a, b);
   assert.equal(d.empty, true);
   assert.deepEqual(d.moved, ["c"]);
 });
@@ -53,7 +53,7 @@ test("added, removed and changed parts are found by id, with readable fields", (
   b.edges.push({ id: "a_q", from: "a", to: "q", label: "publish" });
   b.nodes[1].tables.push({ id: "u", name: "u" });
   b.flows[0].steps = [b.flows[0].steps[0], { title: "publish", text: "A publishes.", edges: ["a_q"] }];
-  const d = diffModels(a, b);
+  const d = diffBlueprints(a, b);
   assert.deepEqual(d.nodes.added, ["q"]);
   assert.deepEqual(d.nodes.removed, ["c"]);
   assert.deepEqual(d.nodes.changed.map((c) => c.id), ["a"]);
@@ -69,36 +69,36 @@ test("added, removed and changed parts are found by id, with readable fields", (
   assert.deepEqual(f.steps.changed.map((s) => s.index), [1]);
   assert.ok(f.steps.changed[0].fields.includes("title: read → publish"));
   b.flows[0].steps.push({ title: "log", text: "A logs.", edges: [] });
-  assert.deepEqual(diffModels(a, b).flows.changed[0].steps.added, [2]);
+  assert.deepEqual(diffBlueprints(a, b).flows.changed[0].steps.added, [2]);
   assert.equal(d.empty, false);
 });
 
 test("steps match by title before position", () => {
   const a = minimal(), b = clone(a);
   b.flows[0].steps.reverse();
-  const d = diffModels(a, b);
+  const d = diffBlueprints(a, b);
   assert.deepEqual(d.flows.changed, [{ id: "f", fields: ["steps: reordered"], steps: { added: [], removed: [], changed: [] } }]);
 });
 
-/* ---------- marked model ---------- */
+/* ---------- marked blueprint ---------- */
 
-test("the marked model keeps removed parts in place and notes what changed", () => {
+test("the marked blueprint keeps removed parts in place and notes what changed", () => {
   const a = minimal(), b = clone(a);
   b.nodes = b.nodes.filter((n) => n.id !== "c");
   b.edges = b.edges.filter((e) => e.id !== "c_b");
   b.flows[0].steps.pop();
   b.nodes[0].meta = "4 replicas";
-  const d = diffModels(a, b);
-  const { model, marks, warnings } = buildMarked(a, b, d, { title: "Drop C", summary: "C is gone.", base: "main" });
+  const d = diffBlueprints(a, b);
+  const { blueprint, marks, warnings } = buildMarked(a, b, d, { title: "Drop C", summary: "C is gone.", base: "main" });
   assert.deepEqual(warnings, []);
-  assert.ok(model.nodes.some((n) => n.id === "c" && /Removed/.test(n.detail.callout.text)));
-  assert.ok(model.edges.some((e) => e.id === "c_b"));
+  assert.ok(blueprint.nodes.some((n) => n.id === "c" && /Removed/.test(n.detail.callout.text)));
+  assert.ok(blueprint.edges.some((e) => e.id === "c_b"));
   assert.deepEqual(marks.nodes.removed, ["c"]);
   assert.deepEqual(marks.edges.removed, ["c_b"]);
-  assert.match(model.nodes.find((n) => n.id === "a").detail.callout.text, /Changed:.*4 replicas/);
-  assert.match(model.overview.title, /Drop C/);
-  assert.match(model.overview.text, /C is gone/);
-  assert.match(model.flows[0].steps[0].callout.text, /removes the step "read"/);
+  assert.match(blueprint.nodes.find((n) => n.id === "a").detail.callout.text, /Changed:.*4 replicas/);
+  assert.match(blueprint.overview.title, /Drop C/);
+  assert.match(blueprint.overview.text, /C is gone/);
+  assert.match(blueprint.flows[0].steps[0].callout.text, /removes the step "read"/);
 });
 
 test("a removed node whose cell is taken is left out, with a warning", () => {
@@ -107,9 +107,9 @@ test("a removed node whose cell is taken is left out, with a warning", () => {
   b.edges = b.edges.filter((e) => e.id !== "c_b");
   b.flows[0].steps.pop();
   b.nodes.push({ id: "d", kind: "worker", title: "D", col: 0, row: 2 });
-  const { model, warnings } = buildMarked(a, b, diffModels(a, b));
-  assert.ok(!model.nodes.some((n) => n.id === "c"));
-  assert.ok(!model.edges.some((e) => e.id === "c_b"));
+  const { blueprint, warnings } = buildMarked(a, b, diffBlueprints(a, b));
+  assert.ok(!blueprint.nodes.some((n) => n.id === "c"));
+  assert.ok(!blueprint.edges.some((e) => e.id === "c_b"));
   assert.match(warnings.join("\n"), /removed node "c" can't be shown: "d" now sits in its cell/);
 });
 
@@ -128,7 +128,7 @@ const metaOf = (html) => {
 
 test("unfold's page template still has what the overlay hooks into", () => {
   const t = readFileSync(join(root, "skills", "unfold", "assets", "template.html"), "utf8");
-  for (const s of ['<script id="model-data" type="application/json">__MODEL_JSON__</script>', '<p class="sub" id="subtitle">', 'id="flowTabs"', 'id="diagram"', 'id="seq"', "</head>", "</body>", '"data-id": e.id', '"data-id": n.id', '"data-table": t.id', '"data-edge": e.id', '"data-node": nid', 'document.getElementById("model-data").textContent']) {
+  for (const s of ['<script id="blueprint-data" type="application/json">__BLUEPRINT_JSON__</script>', '<p class="sub" id="subtitle">', 'id="flowTabs"', 'id="diagram"', 'id="seq"', "</head>", "</body>", '"data-id": e.id', '"data-id": n.id', '"data-table": t.id', '"data-edge": e.id', '"data-node": nid', 'document.getElementById("blueprint-data").textContent']) {
     assert.ok(t.includes(s), `template has ${s}`);
   }
 });
@@ -139,7 +139,7 @@ test("without after.json the page is a plain guide with no control", () => {
   assert.ok(!html.includes("bp-views"));
 });
 
-test("an after model equal to the current one disables the control", () => {
+test("an after blueprint equal to the current one disables the control", () => {
   const a = minimal(), b = clone(a);
   b.generated = { commit: "abcdef1" };
   const html = buildDir({ "current.json": a, "after.json": b, "change.json": { label: "PR #7" } });
@@ -147,10 +147,10 @@ test("an after model equal to the current one disables the control", () => {
   assert.equal(meta.same, true);
   assert.deepEqual(meta.views, ["current"]);
   assert.match(meta.sameText, /PR #7 doesn't change Tiny/);
-  assert.ok(!html.includes('id="bp-model-after"'));
+  assert.ok(!html.includes('id="bp-blueprint-after"'));
 });
 
-test("a different after model gives three views, safely embedded", () => {
+test("a different after blueprint gives three views, safely embedded", () => {
   const a = minimal(), b = clone(a);
   b.nodes[0].title = "A </script><script>alert(1)</script>";
   const html = buildDir({ "current.json": a, "after.json": b, "change.json": { summary: "Renames A." } });
@@ -158,12 +158,12 @@ test("a different after model gives three views, safely embedded", () => {
   assert.equal(meta.same, false);
   assert.deepEqual(meta.views, ["current", "after", "marked"]);
   assert.deepEqual(meta.marks.nodes.changed, ["a"]);
-  assert.ok(html.includes('id="bp-model-after"') && html.includes('id="bp-model-marked"'));
+  assert.ok(html.includes('id="bp-blueprint-after"') && html.includes('id="bp-blueprint-marked"'));
   assert.ok(!html.includes("<script>alert(1)"));
-  assert.ok(html.indexOf('id="bp-model-marked"') < html.indexOf("BlueprintLayout"), "the models come before the page script");
+  assert.ok(html.indexOf('id="bp-blueprint-marked"') < html.indexOf("BlueprintLayout"), "the blueprints come before the page script");
 });
 
-test("a bad change.json or a broken after model stops the build", () => {
+test("a bad change.json or a broken after blueprint stops the build", () => {
   const a = minimal();
   assert.throws(() => buildDir({ "current.json": a, "after.json": clone(a), "change.json": { url: "javascript:alert(1)" } }));
   const b = clone(a);
@@ -289,7 +289,7 @@ test("outdir puts a comparison next to unfold's guide and reuses it at the same 
   const base = git(dir, "rev-parse", "origin/develop");
   const head = git(dir, "rev-parse", "feature");
   const unfold = JSON.parse(execFileSync(process.execPath, [join(unfoldScripts, "outdir.mjs"), "billing"], { cwd: dir, env, encoding: "utf8" }));
-  writeFileSync(unfold.model, JSON.stringify({ title: "Billing", generated: { commit: base.slice(0, 7) } }));
+  writeFileSync(unfold.blueprint, JSON.stringify({ title: "Billing", generated: { commit: base.slice(0, 7) } }));
   const out = () => JSON.parse(node("outdir.mjs", ["Billing", "--ref", "feature", "--base-commit", base, "--head-commit", head], { cwd: dir, env }));
   let r = out();
   assert.equal(r.dir, join(dir, ".blueprint", "billing--vs-feature"));
@@ -329,8 +329,8 @@ test("an animation-only change is a difference, and every view gets its animatio
   a.animations = [{ id: "m", title: "Motion", src: "before.html", flows: ["f"] }];
   const b = clone(a);
   b.animations[0].src = "after.html";
-  assert.equal(diffModels(a, b).empty, false);
-  assert.deepEqual(diffModels(a, b).animations.changed.map((x) => x.id), ["m"]);
+  assert.equal(diffBlueprints(a, b).empty, false);
+  assert.deepEqual(diffBlueprints(a, b).animations.changed.map((x) => x.id), ["m"]);
 
   writeFileSync(join(dir, "before.html"), "<p>OLD-MOTION</p>");
   writeFileSync(join(dir, "after.html"), "<p>NEW-MOTION</p>");
@@ -343,10 +343,10 @@ test("an animation-only change is a difference, and every view gets its animatio
   assert.equal(log, "");
   const html = readFileSync(out, "utf8");
   const block = (id) => JSON.parse(new RegExp(`<script id="${id}" type="application/json">([\\s\\S]*?)</script>`).exec(html)[1]);
-  assert.match(block("model-data").animations[0].html, /OLD-MOTION/);
-  assert.match(block("bp-model-after").animations[0].html, /NEW-MOTION/);
-  assert.match(block("bp-model-marked").animations[0].html, /NEW-MOTION/);
-  assert.match(block("model-data").animations[0].html, /Content-Security-Policy/);
+  assert.match(block("blueprint-data").animations[0].html, /OLD-MOTION/);
+  assert.match(block("bp-blueprint-after").animations[0].html, /NEW-MOTION/);
+  assert.match(block("bp-blueprint-marked").animations[0].html, /NEW-MOTION/);
+  assert.match(block("blueprint-data").animations[0].html, /Content-Security-Policy/);
 
   writeFileSync(join(dir, "after.json"), JSON.stringify({ ...b, animations: [{ id: "m", title: "Motion", src: "gone.html", flows: ["f"] }] }));
   assert.throws(() => execFileSync(process.execPath, [join(scripts, "build.mjs"), dir, "--out", out], { stdio: "pipe" }));
