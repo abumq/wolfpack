@@ -10,7 +10,7 @@
 
 | Skill | What it does |
 |---|---|
-| [blueprint](blueprint) | **`/blueprint:unfold`** — Turn any software system into an interactive guide that reveals its architecture, components, and end-to-end workflows.<br><br>**`/blueprint:preview`** — Shows what a PR, branch or commit would change in the system, with three views: Current, After, and After + marks.<br><br>**`/blueprint:reconstruct`** — Reverse-engineers an existing system into a technical design that a coding agent can rebuild from. Splits the build into ordered chunks with acceptance checks, sizes the system to identify suitable subsystems in large systems, and pushes back when the scope is too large. |
+| [blueprint](blueprint) | **`/blueprint:unfold`** — Turn any software system into an interactive guide that reveals its architecture, components, and end-to-end workflows.<br><br>**`/blueprint:preview`** — Shows what a PR, branch or commit would change in the system, with three views: Current, After, and After + marks.<br><br>**`/blueprint:reconstruct`** — Reverse-engineers an existing system into a technical design that a coding agent can rebuild from. Splits the build into ordered chunks with acceptance checks, sizes the system to identify suitable subsystems in large systems, and pushes back when the scope is too large.<br><br>**`/blueprint:research`** — Explains a system whose code you don't have, reconstructed from official docs, engineering blogs, papers and talks. Every claim links to its source and is marked verified, inferred or unknown. |
 
 ## Install
 
