@@ -1,6 +1,6 @@
 {
   "name": "blueprint",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Create standalone interactive visual blueprints of software components, architectures, and system designs.",
   "author": {
     "name": "Majid Q."

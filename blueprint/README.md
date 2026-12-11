@@ -59,49 +59,49 @@ Its hooks set the session title and, after each run, record its tokens, sub-agen
 
 In Codex, write `$unfold` instead of `/blueprint:unfold`; in Copilot, `/unfold`.
 
-Each folder in [`examples/`](examples) holds a made-up system's source files and the page built from them. Build them all with `npm run example:unfold` (and `example:modules`, `example:preview`, `example:reconstruct`, `example:research`), then open each folder's `index.html`.
+Each folder in [`examples/`](examples) holds the source files of a made-up system. Build their pages with `npm run example:unfold` (and `example:modules`, `example:preview`, `example:reconstruct`, `example:research`), then open each folder's `index.html`.
 
 ### `unfold`: [photo-sharing-unfold](examples/photo-sharing-unfold)
 
 The overview: every part of the system on one map, grouped by where it runs, with lines coloured by the data they carry, and the key ideas beside it.
 
-![The unfold overview: an architecture map of a photo app beside its key ideas](examples/photo-sharing-unfold/screenshot-overview.png)
+![The unfold overview: an architecture map of a photo app beside its key ideas](https://abumq.github.io/blueprints/photo-sharing-unfold/screenshot-overview.png)
 
 A flow, step by step: the step's parts and lines light up on the map, and the guide says what moves, between which parts, and where in the code it happens.
 
-![Step 4 of the upload flow: the event from storage to the worker lit on the map, with the step explained beside it](examples/photo-sharing-unfold/screenshot-flow.png)
+![Step 4 of the upload flow: the event from storage to the worker lit on the map, with the step explained beside it](https://abumq.github.io/blueprints/photo-sharing-unfold/screenshot-flow.png)
 
 The same flow as a sequence diagram.
 
-![The upload flow as a sequence diagram, with the current step highlighted](examples/photo-sharing-unfold/screenshot-sequence.png)
+![The upload flow as a sequence diagram, with the current step highlighted](https://abumq.github.io/blueprints/photo-sharing-unfold/screenshot-sequence.png)
 
 ### `unfold` on a big system: [photo-sharing-modules](examples/photo-sharing-modules)
 
 An overview page of how the modules connect, with a sidebar to each module's own page.
 
-![The overview of a guide split into modules, with a sidebar of modules and a map of how they share a database](examples/photo-sharing-modules/screenshot-overview.png)
+![The overview of a guide split into modules, with a sidebar of modules and a map of how they share a database](https://abumq.github.io/blueprints/photo-sharing-modules/screenshot-overview.png)
 
 ### `preview`: [photo-sharing-preview](examples/photo-sharing-preview)
 
 What a pull request changes, on the map: a new dead-letter topic, a changed worker and a removed email provider, with the changed flows marked and a summary beside it.
 
-![After + marks view of a pull request: new, changed and removed parts marked on the map](examples/photo-sharing-preview/screenshot-after-marks.png)
+![After + marks view of a pull request: new, changed and removed parts marked on the map](https://abumq.github.io/blueprints/photo-sharing-preview/screenshot-after-marks.png)
 
 ### `reconstruct`: [photo-sharing-reconstruct](examples/photo-sharing-reconstruct)
 
 A design that a coding agent can rebuild the system from, with its size, its decisions and what was inferred or is unknown counted up front.
 
-![The reconstruction design: scope, chunk count, decisions and open questions](examples/photo-sharing-reconstruct/screenshot-design.png)
+![The reconstruction design: scope, chunk count, decisions and open questions](https://abumq.github.io/blueprints/photo-sharing-reconstruct/screenshot-design.png)
 
 Each build chunk lists its goal, dependencies, scope, build steps and the acceptance checks that say it's done.
 
-![Chunk 01 of the build plan, with its build steps and acceptance checks](examples/photo-sharing-reconstruct/screenshot-chunk.png)
+![Chunk 01 of the build plan, with its build steps and acceptance checks](https://abumq.github.io/blueprints/photo-sharing-reconstruct/screenshot-chunk.png)
 
 ### `research`: [photo-sharing-research](examples/photo-sharing-research)
 
 A guide built only from published sources: each source is listed, facts no source states are marked `?`, and conflicts and unknowns are called out.
 
-![The Sources tab of a research guide: its published sources, the facts not stated by a source, and its caveats](examples/photo-sharing-research/screenshot-sources.png)
+![The Sources tab of a research guide: its published sources, the facts not stated by a source, and its caveats](https://abumq.github.io/blueprints/photo-sharing-research/screenshot-sources.png)
 
 ## What's on the page
 
