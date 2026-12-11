@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.4] - 2026-12-12
+
+### Changed
+
+- `unfold` (and `research`, which writes its blueprint the same way) asks for a plain one-sentence subtitle of about 15 words: what the system does for its users, as a colleague would say it, not a list of parts or stages. Indexes of blueprints show it as the guide's summary.
+- The README links the [blueprints index](https://abumq.github.io/blueprints/) of guides to real systems.
+
 ## [1.1.3] - 2026-12-12
 
 ### Added
