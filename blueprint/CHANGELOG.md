@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.10.1] - 2026-12-11
+
+### Changed
+
+- Prev and Next (and the arrow keys) carry on into the neighbouring flow: Next on a flow's last step opens the first step of the next flow, and Prev on a flow's first step opens the last step of the previous flow. Their tooltips name that flow, and they are disabled only on the very first and very last step of the page.
+- While playing, a thin bar along the bottom of the Pause button fills over the current step's time, so you can see when the next step comes.
+
 ## [0.10.0] - 2026-12-11
 
 ### Added
