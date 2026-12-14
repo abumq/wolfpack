@@ -12,7 +12,7 @@ Text fields support a small markdown subset: `` `code` ``, `**bold**`, `[label](
 | `title` | yes | Page heading, for example "Billing: how invoices get made". |
 | `tag` | no | Short eyebrow before the title, for example a ticket key or "DRAFT". |
 | `subtitle` | no | One plain sentence under the title, at most about 15 words: what the system does for its users, as a colleague would say it. "Turns each uploaded photo into thumbnails and cleans up the ones nobody kept", not "Upload API → queue → worker → store: event-driven thumbnail pipeline". Lists and indexes of blueprints show it as the guide's summary. |
-| `accent` | no | The page's accent colour: `green` (the default), `blue`, `purple`, `red` or `pink`. Each one is tuned for both themes. `build.mjs --color <name>` overrides it. In a guide split into modules, only the overview blueprint's counts. |
+| `accent` | no | The page's accent colour: `green` (the default), `blue`, `red`, `purple`, `pink`, `orange`, `teal`, `indigo` or `gray`. Each one is tuned for both themes. `build.mjs --color <name>` overrides it. In a guide split into modules, only the overview blueprint's counts. |
 | `generated` | no | Provenance: `date`, `commit`, `branch`, `basis` (how you built it), `evidence` (`code` or `public-sources`, see below), `sources` (list of strings or `{label, url}`). `runs` is written by the plugin, see below. |
 | `repo` | no | `{url, ref}` turns file references into links (GitHub-style `/blob/<ref>/<path>#L<line>`). For other hosts give `fileUrl` with `{ref}`, `{path}` and `{line}` placeholders. |
 | `layout` | no | Grid overrides: `cellW` (200), `cellH` (88), `gapX` (88), `gapY` (56), `pad` (48). Raise `gapX` if many labels sit in vertical gutters. |

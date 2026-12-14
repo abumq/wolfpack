@@ -1,7 +1,7 @@
 ---
 name: preview
 description: Show what a change (a GitHub PR, a branch or a commit) does to how a system works, as one interactive HTML guide with Current, After and After + marks views of the architecture map, flows, decisions and failure modes. Use when asked what a PR changes in a system, to review a change at the architecture level, or to compare a system before and after a merge.
-argument-hint: "<what to explain> --against=<PR | branch | commit> [--base <ref>] [--depth summary|full] [--color green|blue|purple|red|pink] [--out <folder>]"
+argument-hint: "<what to explain> --against=<PR | branch | commit> [--base <ref>] [--depth summary|full] [--color green|blue|red|…] [--out <folder>]"
 ---
 
 # What a change does to a system
@@ -36,7 +36,7 @@ Run scripts with `node` 18 or later, by absolute path, from inside the user's re
    - An error about `gh`: tell the user what it says (install `gh`, `gh auth login`) and offer to use the PR's branch or commit instead.
    - `merged: true`: the base already has the change. Say so and stop, unless the user picked the base on purpose.
    - Read `notes`: a failed fetch means the comparison uses local refs; mention it at the end.
-4. **Accent colour.** `green` (the default), `blue`, `purple`, `red` or `pink`. Take it from `--color <name>`, `color=<name>` or plain words in the request ("in purple", "blue accent"). For a colour outside the five, use the nearest one and say so at the end (navy or teal → blue or green; orange → red); with no colour named, leave it out. Set it as `accent` in both `current.json` and `after.json`, so the accent is not part of the change. A reused blueprint keeps its own `accent` unless the request names one.
+4. **Accent colour.** `green` (the default), `blue`, `red`, `purple`, `pink`, `orange`, `teal`, `indigo` or `gray`. Take it from `--color <name>`, `color=<name>` or plain words in the request ("in purple", "blue accent"). For a colour outside the nine, use the nearest one and say so at the end (navy → indigo, cyan → teal, yellow or amber → orange, black or silver → gray); with no colour named, leave it out. Set it as `accent` in both `current.json` and `after.json`, so the accent is not part of the change. A reused blueprint keeps its own `accent` unless the request names one.
 5. **Folder.** Run `outdir.mjs <slug> --ref <refSlug> --base-commit <baseCommit> --head-commit <headCommit>`, plus `--dir` only when the user named a folder. Don't pick a folder yourself.
 
 ## Phase 1: Current

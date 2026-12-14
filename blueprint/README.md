@@ -67,7 +67,7 @@ Its hooks set the session title and, after each run, record its tokens, sub-agen
 
 In Codex, write `$unfold` instead of `/blueprint:unfold`; in Copilot and Cursor, `/unfold`.
 
-**Accent colour.** Pages use a green accent. Ask for `blue`, `purple`, `red` or `pink` with `--color <name>` or in plain words ("use a pink accent"); each is tuned for the light and the dark theme. The colour is saved with the source (`accent` in `blueprint.json`, `accent:` in a reconstruction's `design.md`), so a rebuild keeps it. To rebuild a page you already have in another colour, pass `--color` to the build script:
+**Accent colour.** Pages use a `green` accent by default. Ask for `blue`, `red`, `purple`, `pink`, `orange`, `teal`, `indigo` or `gray` with `--color <name>` or in plain words ("use a pink accent"); each is tuned for the light and the dark theme. The colour is saved with the source (`accent` in `blueprint.json`, `accent:` in a reconstruction's `design.md`), so a rebuild keeps it. To rebuild a page you already have in another colour, pass `--color` to the build script:
 
 ```bash
 node skills/unfold/scripts/build.mjs path/to/blueprint.json --color blue

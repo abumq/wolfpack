@@ -8,7 +8,7 @@
 // pinned to one version and checked against its hash, and shows the source
 // when it can't.
 //
-// --color picks the accent: green (the default), blue, purple, red or pink. It
+// --color picks the accent: green (the default) or another name in unfold's lib/accent.mjs. It
 // wins over "accent:" in design.md's front matter.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,10 +16,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkDesign, readDesignDir, report } from "./lib/check.mjs";
 import { esc, frontMatter, inline, markdown } from "./lib/markdown.mjs";
-import { parseColorArg, pickAccent, withAccent } from "../../unfold/scripts/lib/accent.mjs";
+import { ACCENT_NAMES, parseColorArg, pickAccent, withAccent } from "../../unfold/scripts/lib/accent.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const usage = "usage: node build.mjs <design-dir> [--out <file.html>] [--color green|blue|purple|red|pink] [--no-strict]";
+const usage = `usage: node build.mjs <design-dir> [--out <file.html>] [--color ${ACCENT_NAMES.join("|")}] [--no-strict]`;
 let args, colorFlag;
 try {
   ({ rest: args, color: colorFlag } = parseColorArg(process.argv.slice(2)));

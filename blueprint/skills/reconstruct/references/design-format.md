@@ -42,7 +42,7 @@ tier: small                 # small | huge
 included: [api, worker]     # huge only: the selected subsystem ids
 excluded: [admin-console]   # huge only
 repo_url: https://github.com/acme/photos   # optional; links path:line code spans
-accent: green               # optional; green | blue | purple | red | pink
+accent: green               # optional; green | blue | red | purple | pink | orange | teal | indigo | gray
 ---
 
 # Photo sharing: reconstruction design

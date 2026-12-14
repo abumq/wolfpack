@@ -1,7 +1,7 @@
 ---
 name: reconstruct
 description: Reverse-engineer an existing system into a detailed technical design (Markdown and an HTML page) that a coding agent can rebuild it from, split into ordered build chunks with acceptance checks. Sizes the system first, lets the user pick subsystems of a huge one, and pushes back on one too big to reconstruct. Use when asked to reconstruct, reverse-engineer, document for a rebuild, port or rewrite a system, or to write the design of a system that has none.
-argument-hint: "<system to reconstruct> [design doc] [--include a,b] [--exclude c] [--target same-stack|portable] [--color green|blue|purple|red|pink] [--out <folder>]"
+argument-hint: "<system to reconstruct> [design doc] [--include a,b] [--exclude c] [--target same-stack|portable] [--color green|blue|red|…] [--out <folder>]"
 ---
 
 # Reconstruct a system
@@ -35,7 +35,7 @@ Run scripts with `node` 18 or later, by absolute path, from inside the user's re
 2. **Target.** `--target same-stack` (default): the rebuild uses the same languages and the same platform, so platform pieces are named for reuse. `--target portable`: the rebuild may use another stack, so every platform piece is written as an interface to implement. Use `portable` when the request mentions porting, a rewrite in another language, or leaving the platform.
 3. **Design document.** A path, URL or artifact link in the request is a starting point, as in unfold's phase 1. The code wins where they disagree.
 4. **Subsystem flags.** `--include a,b` or `--exclude c` in the request settle the selection in phase 1 with no question.
-5. **Accent colour.** `green` (the default), `blue`, `purple`, `red` or `pink`. Take it from `--color <name>`, `color=<name>` or plain words in the request ("in purple", "blue accent"). For a colour outside the five, use the nearest one and say so at the end (navy or teal → blue or green; orange → red); with no colour named, leave it out. Write it as `accent:` in `design.md`'s front matter, so a rebuild keeps it. A refresh keeps it unless the request names a new one.
+5. **Accent colour.** `green` (the default), `blue`, `red`, `purple`, `pink`, `orange`, `teal`, `indigo` or `gray`. Take it from `--color <name>`, `color=<name>` or plain words in the request ("in purple", "blue accent"). For a colour outside the nine, use the nearest one and say so at the end (navy → indigo, cyan → teal, yellow or amber → orange, black or silver → gray); with no colour named, leave it out. Write it as `accent:` in `design.md`'s front matter, so a rebuild keeps it. A refresh keeps it unless the request names a new one.
 6. **Slug** in kebab case, and the **session title** `Blueprint reconstruct: <subject in 2 to 6 words>`, at most 60 characters. If you have a tool that sets the session title, call it now.
 
 Ask at most 3 questions, only when the subject or its paths are unclear, and offer defaults. If you can't ask, choose the defaults and list them at the end.

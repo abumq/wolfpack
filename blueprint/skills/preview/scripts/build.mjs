@@ -10,7 +10,7 @@
 //   after == current       the control shows, disabled, with a tooltip.
 //   otherwise              three views; ?view=after|marked picks one.
 //
-// --color picks the accent: green (the default), blue, purple, red or pink. It
+// --color picks the accent: green (the default) or another name in unfold's lib/accent.mjs. It
 // wins over "accent" in current.json.
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -20,12 +20,12 @@ import { ASSETS, checkBlueprint, embedAnimations, loadAnimations, readBlueprint,
 import { diffBlueprints, counts } from "./lib/diff.mjs";
 import { buildMarked } from "./lib/mark.mjs";
 import { checkChange, checkPair } from "./lib/pair.mjs";
-import { parseColorArg, pickAccent, withAccent } from "../../unfold/scripts/lib/accent.mjs";
+import { ACCENT_NAMES, parseColorArg, pickAccent, withAccent } from "../../unfold/scripts/lib/accent.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OWN_ASSETS = join(here, "..", "assets");
 
-const usage = "usage: node build.mjs <dir> [--out <page.html>] [--color green|blue|purple|red|pink] [--no-strict]";
+const usage = `usage: node build.mjs <dir> [--out <page.html>] [--color ${ACCENT_NAMES.join("|")}] [--no-strict]`;
 let args, colorFlag;
 try {
   ({ rest: args, color: colorFlag } = parseColorArg(process.argv.slice(2)));

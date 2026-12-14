@@ -9,7 +9,7 @@
 // or from any module blueprint: one index.html beside each blueprint, with a sidebar
 // that links them. Its pages always go beside their blueprints.
 //
-// --color picks the accent: green (the default), blue, purple, red or pink. It
+// --color picks the accent: green (the default) or another name in lib/accent.mjs. It
 // wins over "accent" in the blueprint (for a guide split into modules, the
 // overview blueprint's).
 
@@ -17,9 +17,9 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { ASSETS, checkBlueprint, embedAnimations, loadAnimations, readBlueprint, report } from "./lib/check.mjs";
 import { checkSet, findRoot, loadSet, navFor, pagesOf } from "./lib/set.mjs";
-import { parseColorArg, pickAccent, withAccent } from "./lib/accent.mjs";
+import { ACCENT_NAMES, parseColorArg, pickAccent, withAccent } from "./lib/accent.mjs";
 
-const usage = "usage: node build.mjs <blueprint.json> [<out.html>] [--color green|blue|purple|red|pink] [--no-strict]";
+const usage = `usage: node build.mjs <blueprint.json> [<out.html>] [--color ${ACCENT_NAMES.join("|")}] [--no-strict]`;
 let args, colorFlag;
 try {
   ({ rest: args, color: colorFlag } = parseColorArg(process.argv.slice(2)));

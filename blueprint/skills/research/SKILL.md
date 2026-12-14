@@ -1,7 +1,7 @@
 ---
 name: research
 description: Research how a system or feature is designed from published sources (official docs, engineering blogs, papers, talks) when its code isn't available, and explain it as an interactive blueprint built by blueprint:unfold, with every claim cited and marked verified, inferred or unknown. Use when asked how a product or service you don't have the code of works or is architected, for example "how does Slack deliver messages" or "research Figma's multiplayer design".
-argument-hint: "<system, feature or design topic> [--depth summary|full] [--color green|blue|purple|red|pink] [--out <folder>]"
+argument-hint: "<system, feature or design topic> [--depth summary|full] [--color green|blue|red|…] [--out <folder>]"
 ---
 
 # Research a system design

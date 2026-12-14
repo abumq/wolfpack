@@ -23,7 +23,7 @@
       "type": "string"
     },
     "accent": {
-      "enum": ["green", "blue", "purple", "red", "pink"]
+      "enum": ["green", "blue", "purple", "red", "pink", "orange", "teal", "indigo", "gray"]
     },
     "generated": {
       "type": "object",

@@ -10,6 +10,10 @@ export const ACCENTS = {
   purple: { light: ["#6D41B8", "#E9E1F7"], dark: ["#B79AF2", "#2A2142"] },
   red: { light: ["#B3261E", "#F9E0DD"], dark: ["#F48A80", "#3B1D1B"] },
   pink: { light: ["#AD2E70", "#F8DEEC"], dark: ["#F190C2", "#3A1B2D"] },
+  orange: { light: ["#A84B0C", "#FBE6D6"], dark: ["#F4A062", "#3A2615"] },
+  teal: { light: ["#0B6A85", "#D5EBF2"], dark: ["#4FBAD6", "#123240"] },
+  indigo: { light: ["#4246B8", "#E2E3F8"], dark: ["#9BA2F5", "#22254A"] },
+  gray: { light: ["#4F5967", "#E4E7EB"], dark: ["#AAB3C0", "#262D36"] },
 };
 export const ACCENT_NAMES = Object.keys(ACCENTS);
 

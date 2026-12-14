@@ -43,14 +43,14 @@ test("every accent keeps text readable in both themes", () => {
       assert.ok(ratio(accent, soft) >= 4.5, `${name} ${theme}: ${accent} on its soft tint ${soft} is ${ratio(accent, soft).toFixed(2)}`);
     }
   }
-  assert.deepEqual(ACCENT_NAMES, ["green", "blue", "purple", "red", "pink"]);
+  assert.deepEqual(ACCENT_NAMES, ["green", "blue", "purple", "red", "pink", "orange", "teal", "indigo", "gray"]);
 });
 
 test("--color is read in both forms, checked, and wins over the saved accent", () => {
   assert.deepEqual(parseColorArg(["a.json", "--color", "blue", "--no-strict"]), { color: "blue", rest: ["a.json", "--no-strict"] });
   assert.deepEqual(parseColorArg(["--color=pink", "a.json"]), { color: "pink", rest: ["a.json"] });
   assert.deepEqual(parseColorArg(["a.json"], {}), { color: undefined, rest: ["a.json"] });
-  assert.throws(() => parseColorArg(["--color", "orange"]), /green, blue, purple, red, pink/);
+  assert.throws(() => parseColorArg(["--color", "yellow"]), /green, blue, purple, red, pink, orange, teal, indigo, gray/);
   assert.throws(() => parseColorArg(["--color"]), /got ""/);
   // npm run without "--" keeps --color for itself and passes the bare name on.
   const npm = { npm_lifecycle_event: "build:unfold" };
@@ -65,7 +65,7 @@ test("--color is read in both forms, checked, and wins over the saved accent", (
 test("an unknown accent in a blueprint or design.md is an error", () => {
   const b = readBlueprint(join(examples, "photo-sharing-unfold", "blueprint.json"));
   assert.deepEqual(checkBlueprint({ ...b, accent: "purple" }).errors, []);
-  assert.ok(checkBlueprint({ ...b, accent: "teal" }).errors.some((e) => e.startsWith('accent must be one of')));
+  assert.ok(checkBlueprint({ ...b, accent: "yellow" }).errors.some((e) => e.startsWith('accent must be one of')));
 
   const dir = copy("photo-sharing-reconstruct");
   const design = join(dir, "design.md");
@@ -93,9 +93,9 @@ test("unfold: the default is green, the blueprint's accent applies, --color over
   assert.equal(accentOf(html), "red");
   assert.ok(html.includes(`:root[data-theme="dark"]{--accent:${ACCENTS.red.dark[0]};--accent-soft:${ACCENTS.red.dark[1]}}`));
 
-  const bad = run("unfold/scripts/build.mjs", [bp, out, "--color", "orange"]);
+  const bad = run("unfold/scripts/build.mjs", [bp, out, "--color", "yellow"]);
   assert.equal(bad.status, 2);
-  assert.match(bad.stderr, /--color must be one of green, blue, purple, red, pink/);
+  assert.match(bad.stderr, /--color must be one of green, blue, purple, red, pink, orange, teal, indigo, gray/);
 });
 
 test("unfold modules: every page uses the overview's accent, and a module's own is a warning", () => {
@@ -144,4 +144,17 @@ test("reconstruct is green by default, and takes accent: and --color", () => {
 test("the schema lists the same accents", () => {
   const schema = JSON.parse(readFileSync(join(skills, "unfold", "assets", "blueprint.schema.json"), "utf8"));
   assert.deepEqual(schema.properties.accent.enum, ACCENT_NAMES);
+});
+
+test("the docs list every accent, and each skill's hint shows three", () => {
+  const read = (p) => readFileSync(join(root, p), "utf8");
+  const row = read("skills/unfold/references/blueprint-format.md").split("\n").find((l) => l.startsWith("| `accent` |"));
+  for (const name of ACCENT_NAMES) {
+    assert.ok(row.includes(`\`${name}\``), `blueprint-format.md has no ${name}`);
+    assert.ok(read("README.md").includes(`\`${name}\``), `README.md has no ${name}`);
+  }
+  for (const skill of ["unfold", "preview", "reconstruct", "research"]) {
+    const hint = /^argument-hint: .*\[--color ([^\]]+)\]/m.exec(read(`skills/${skill}/SKILL.md`));
+    assert.equal(hint?.[1], "green|blue|red|…", skill);
+  }
 });
