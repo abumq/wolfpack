@@ -1,7 +1,7 @@
 ---
 name: research
 description: Research how a system or feature is designed from published sources (official docs, engineering blogs, papers, talks) when its code isn't available, and explain it as an interactive blueprint built by blueprint:unfold, with every claim cited and marked verified, inferred or unknown. Use when asked how a product or service you don't have the code of works or is architected, for example "how does Slack deliver messages" or "research Figma's multiplayer design".
-argument-hint: "<system, feature or design topic> [--depth summary|full] [--out <folder>]"
+argument-hint: "<system, feature or design topic> [--depth summary|full] [--color green|blue|purple|red|pink] [--out <folder>]"
 ---
 
 # Research a system design
@@ -26,7 +26,7 @@ Run scripts with `node` 18 or later, by absolute path. If `node` is missing, say
 
 1. **Subject.** The system, feature or design topic, and the question behind it. "Slack message delivery" could mean the path from send to every open client, push notifications, or storage and search; if it is unclear which, ask. The default is the core path a user would name first (here, from send to every open client), with the rest out of scope.
 2. **Code check.** If the user has the code (the current repository is the subject, or they name a path), this is the wrong skill: suggest the `unfold` skill, which reads code, and stop unless they still want published sources only. A component whose code the owner published is fine: its repository is a tier 1 source for that component.
-3. **Audience, depth, slug** as unfold's phase 0. The page is one page: research sources rarely support more than 16 parts. If the subject needs more, offer two or three narrower subjects instead.
+3. **Audience, depth, slug, accent colour** as unfold's phase 0. The page is one page: research sources rarely support more than 16 parts. If the subject needs more, offer two or three narrower subjects instead.
 4. **Session title.** `Blueprint research: <summary>`, at most 60 characters. Set it if you have a tool for that.
 5. **Folder.** Run `node <skill-dir>/../unfold/scripts/outdir.mjs <slug>`, plus `--dir <folder>` only when the user named one. It prints `dir`, `blueprint`, `page` and `exists`. The dossier goes at `<dir>/research.md`.
 
@@ -87,7 +87,7 @@ Before building, show the user in a few lines: the era, the parts and flows foun
 
 Read `../unfold/SKILL.md` and follow it with the dossier as the design document, with these changes:
 
-- **Phase 0**: done. Use the subject, slug, audience, depth and folder from here. Don't run `size.mjs`: there is no code.
+- **Phase 0**: done. Use the subject, slug, audience, depth, accent and folder from here. Don't run `size.mjs`: there is no code.
 - **Phase 1**: read the dossier. Its first line tells unfold that there is no code to verify.
 - **Phase 2**: skip it. The dossier's claims are the facts.
 - **Phase 3**: write the blueprint as `../unfold/references/blueprint-format.md` says under `generated.evidence`, and as `references/dossier-format.md` says under "Into the blueprint". In short: `generated.evidence: "public-sources"` and no `generated.commit` or `generated.branch` (a commit id means nothing for a blueprint built from published sources, even when you run in a repository; the build rejects one), source links instead of files, `"inferred": true` for each `[I]` claim, and a caveat for each gap, conflict and the era. Every part, edge, decision and failure comes from the dossier. If the map or a flow needs something the dossier doesn't have, go back to phase 2 or 3; don't add it in the blueprint.

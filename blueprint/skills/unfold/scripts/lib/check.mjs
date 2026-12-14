@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
 import vm from "node:vm";
+import { ACCENTS, accentError } from "./accent.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const ASSETS = join(here, "..", "..", "assets");
@@ -95,6 +96,7 @@ export function checkBlueprint(blueprint, ctx = {}) {
   }
   if (blueprint.schema !== undefined && blueprint.schema !== 1) warn(`schema is ${blueprint.schema}; this renderer knows schema 1`);
   if (!blueprint.title || typeof blueprint.title !== "string") err("title is required");
+  if (blueprint.accent !== undefined && !ACCENTS[blueprint.accent]) err(accentError(blueprint.accent, "accent"));
   if (!Array.isArray(blueprint.nodes) || blueprint.nodes.length === 0) err("nodes must be a non-empty array");
 
   // evidence: what the facts were checked against. "public-sources" is a blueprint

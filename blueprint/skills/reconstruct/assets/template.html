@@ -9,7 +9,7 @@
 /* Layout: an engineering design doc. A sticky contents rail on the left, one reading column on the right. */
 :root {
   --bg: #f6f7f9; --surface: #ffffff; --fg: #19212d; --muted: #586273; --line: #dce1e8;
-  --accent: #2b5aa8; --accent-soft: #e7edf8; --code-bg: #eef1f5;
+  --accent: #0E6E68; --accent-soft: #D6EEEB; --code-bg: #eef1f5;
   --warn: #8f5200; --warn-soft: #fbf0dc; --crit: #a8281d; --crit-soft: #fbe7e5; --ok: #1f6b3a; --ok-soft: #e2f3e8;
   --font-text: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -18,14 +18,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12161c; --surface: #191f27; --fg: #e3e7ed; --muted: #9ba5b3; --line: #2a323e;
-    --accent: #8db0f5; --accent-soft: #1d2a42; --code-bg: #20272f;
+    --accent: #40BFB3; --accent-soft: #163632; --code-bg: #20272f;
     --warn: #f1b860; --warn-soft: #33281a; --crit: #ff8f85; --crit-soft: #3a1f1d; --ok: #7fd49b; --ok-soft: #1b3324;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #12161c; --surface: #191f27; --fg: #e3e7ed; --muted: #9ba5b3; --line: #2a323e;
-  --accent: #8db0f5; --accent-soft: #1d2a42; --code-bg: #20272f;
+  --accent: #40BFB3; --accent-soft: #163632; --code-bg: #20272f;
   --warn: #f1b860; --warn-soft: #33281a; --crit: #ff8f85; --crit-soft: #3a1f1d; --ok: #7fd49b; --ok-soft: #1b3324;
   color-scheme: dark;
 }

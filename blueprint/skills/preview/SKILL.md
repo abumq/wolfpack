@@ -1,7 +1,7 @@
 ---
 name: preview
 description: Show what a change (a GitHub PR, a branch or a commit) does to how a system works, as one interactive HTML guide with Current, After and After + marks views of the architecture map, flows, decisions and failure modes. Use when asked what a PR changes in a system, to review a change at the architecture level, or to compare a system before and after a merge.
-argument-hint: "<what to explain> --against=<PR | branch | commit> [--base <ref>] [--depth summary|full] [--out <folder>]"
+argument-hint: "<what to explain> --against=<PR | branch | commit> [--base <ref>] [--depth summary|full] [--color green|blue|purple|red|pink] [--out <folder>]"
 ---
 
 # What a change does to a system
@@ -20,7 +20,7 @@ Request: `$ARGUMENTS`
 - `scripts/resolve.mjs --against <x> [--base <ref>]`: what to compare. Prints refs, commits, the merge base and the changed files.
 - `scripts/outdir.mjs <slug> --ref <ref-slug> --base-commit <sha> --head-commit <sha> [--dir <folder>]`: where the files go, and what can be reused.
 - `scripts/worktree.mjs add <commit>` / `remove <commit>`: a checkout of one commit in a temp folder.
-- `scripts/build.mjs <dir> [--no-strict]`: validates `current.json` and `after.json`, compares them, writes `index.html`.
+- `scripts/build.mjs <dir> [--color <name>] [--no-strict]`: validates `current.json` and `after.json`, compares them, writes `index.html`. The accent comes from `--color`, else `current.json`'s `accent`.
 
 Run scripts with `node` 18 or later, by absolute path, from inside the user's repository (they use the current directory's git repo). If `node` is missing, say the skill needs Node 18+ and stop.
 
@@ -36,7 +36,8 @@ Run scripts with `node` 18 or later, by absolute path, from inside the user's re
    - An error about `gh`: tell the user what it says (install `gh`, `gh auth login`) and offer to use the PR's branch or commit instead.
    - `merged: true`: the base already has the change. Say so and stop, unless the user picked the base on purpose.
    - Read `notes`: a failed fetch means the comparison uses local refs; mention it at the end.
-4. **Folder.** Run `outdir.mjs <slug> --ref <refSlug> --base-commit <baseCommit> --head-commit <headCommit>`, plus `--dir` only when the user named a folder. Don't pick a folder yourself.
+4. **Accent colour.** `green` (the default), `blue`, `purple`, `red` or `pink`. Take it from `--color <name>`, `color=<name>` or plain words in the request ("in purple", "blue accent"). For a colour outside the five, use the nearest one and say so at the end (navy or teal → blue or green; orange → red); with no colour named, leave it out. Set it as `accent` in both `current.json` and `after.json`, so the accent is not part of the change. A reused blueprint keeps its own `accent` unless the request names one.
+5. **Folder.** Run `outdir.mjs <slug> --ref <refSlug> --base-commit <baseCommit> --head-commit <headCommit>`, plus `--dir` only when the user named a folder. Don't pick a folder yourself.
 
 ## Phase 1: Current
 

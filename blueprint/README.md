@@ -62,9 +62,16 @@ Its hooks set the session title and, after each run, record its tokens, sub-agen
 /blueprint:preview the checkout flow --against=https://github.com/acme/shop/pull/812
 /blueprint:reconstruct services/billing --target portable
 /blueprint:research how does Slack deliver messages to every open client?
+/blueprint:unfold how does checkout work? --color purple
 ```
 
 In Codex, write `$unfold` instead of `/blueprint:unfold`; in Copilot and Cursor, `/unfold`.
+
+**Accent colour.** Pages use a green accent. Ask for `blue`, `purple`, `red` or `pink` with `--color <name>` or in plain words ("use a pink accent"); each is tuned for the light and the dark theme. The colour is saved with the source (`accent` in `blueprint.json`, `accent:` in a reconstruction's `design.md`), so a rebuild keeps it. To rebuild a page you already have in another colour, pass `--color` to the build script:
+
+```bash
+node skills/unfold/scripts/build.mjs path/to/blueprint.json --color blue
+```
 
 Each folder in [`examples/`](examples) holds the source files of a made-up system. Build their pages with `npm run example:unfold` (and `example:modules`, `example:preview`, `example:reconstruct`, `example:research`), then open each folder's `index.html`.
 

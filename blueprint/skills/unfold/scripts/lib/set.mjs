@@ -90,6 +90,7 @@ export function checkSet(set) {
   for (const page of [set.root, ...set.modules]) {
     const prefix = page.id ? `[${page.id}] ` : "[overview] ";
     if (page.id && page.blueprint.modules !== undefined) out.errors.push(`${prefix}a module can't have modules of its own; a guide has one level of modules`);
+    if (page.id && page.blueprint.accent !== undefined && page.blueprint.accent !== set.root.blueprint.accent) out.warnings.push(`${prefix}accent "${page.blueprint.accent}" is ignored: every page of a guide uses the overview blueprint's accent`);
     const r = checkBlueprint(page.blueprint, { modules: ids, current: page.id });
     add(prefix, r);
     add(prefix, loadAnimations(page.blueprint, dirname(page.path)));

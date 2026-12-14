@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: node build.mjs <dir> [--out <page.html>] [--no-strict]
+// Usage: node build.mjs <dir> [--out <page.html>] [--color <name>] [--no-strict]
 //
 // <dir> holds current.json (required), after.json and change.json. Validates
 // both blueprints with unfold's checker, compares them, and writes one
@@ -9,6 +9,9 @@
 //   no after.json          the page is a plain guide; the control is hidden.
 //   after == current       the control shows, disabled, with a tooltip.
 //   otherwise              three views; ?view=after|marked picks one.
+//
+// --color picks the accent: green (the default), blue, purple, red or pink. It
+// wins over "accent" in current.json.
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -17,18 +20,26 @@ import { ASSETS, checkBlueprint, embedAnimations, loadAnimations, readBlueprint,
 import { diffBlueprints, counts } from "./lib/diff.mjs";
 import { buildMarked } from "./lib/mark.mjs";
 import { checkChange, checkPair } from "./lib/pair.mjs";
+import { parseColorArg, pickAccent, withAccent } from "../../unfold/scripts/lib/accent.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OWN_ASSETS = join(here, "..", "assets");
 
-const args = process.argv.slice(2);
+const usage = "usage: node build.mjs <dir> [--out <page.html>] [--color green|blue|purple|red|pink] [--no-strict]";
+let args, colorFlag;
+try {
+  ({ rest: args, color: colorFlag } = parseColorArg(process.argv.slice(2)));
+} catch (e) {
+  console.error(`error: ${e.message}`);
+  process.exit(2);
+}
 // Warnings fail by default; --no-strict lets them pass (--strict is still accepted).
 const strict = !args.includes("--no-strict");
 const outIdx = args.indexOf("--out");
 const outArg = outIdx >= 0 ? args[outIdx + 1] : undefined;
 const dirArg = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--out");
 if (!dirArg) {
-  console.error("usage: node build.mjs <dir> [--out <page.html>] [--no-strict]");
+  console.error(usage);
   process.exit(2);
 }
 const dir = resolve(dirArg);
@@ -93,10 +104,11 @@ const json = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
 const template = readFileSync(join(ASSETS, "template.html"), "utf8");
 const layoutJs = readFileSync(join(ASSETS, "layout.js"), "utf8");
 
-let html = template
+const accent = pickAccent(colorFlag, current.accent);
+let html = withAccent(template
   .replace("__TITLE__", () => escHtml(current.title))
   .replace("__BLUEPRINT_JSON__", () => json(embedAnimations(current, currentCheck.animations)))
-  .replace("__LAYOUT_JS__", () => layoutJs);
+  .replace("__LAYOUT_JS__", () => layoutJs), accent);
 
 if (after) {
   const flowOrder = (m) => {
@@ -142,4 +154,4 @@ if (after) {
 const out = resolve(outArg ?? join(dir, "index.html"));
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html);
-console.error(`built ${out} (${Math.round(html.length / 1024)} KB)`);
+console.error(`built ${out} (${Math.round(html.length / 1024)} KB, accent ${accent})`);

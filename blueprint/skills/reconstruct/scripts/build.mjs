@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: node build.mjs <design-dir> [--out <file.html>] [--no-strict]
+// Usage: node build.mjs <design-dir> [--out <file.html>] [--color <name>] [--no-strict]
 //
 // Checks design.md and chunks/*.md in <design-dir>, then writes one
 // self-contained index.html next to them (or to --out): no external fonts or
@@ -7,22 +7,33 @@
 // them with its own script; anywhere else the page loads Mermaid from jsDelivr,
 // pinned to one version and checked against its hash, and shows the source
 // when it can't.
+//
+// --color picks the accent: green (the default), blue, purple, red or pink. It
+// wins over "accent:" in design.md's front matter.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkDesign, readDesignDir, report } from "./lib/check.mjs";
 import { esc, frontMatter, inline, markdown } from "./lib/markdown.mjs";
+import { parseColorArg, pickAccent, withAccent } from "../../unfold/scripts/lib/accent.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const args = process.argv.slice(2);
+const usage = "usage: node build.mjs <design-dir> [--out <file.html>] [--color green|blue|purple|red|pink] [--no-strict]";
+let args, colorFlag;
+try {
+  ({ rest: args, color: colorFlag } = parseColorArg(process.argv.slice(2)));
+} catch (e) {
+  console.error(`error: ${e.message}`);
+  process.exit(2);
+}
 // Warnings fail by default; --no-strict lets them pass (--strict is still accepted).
 const strict = !args.includes("--no-strict");
 const outIdx = args.indexOf("--out");
 const outArg = outIdx >= 0 ? args[outIdx + 1] : undefined;
 const [dirArg] = args.filter((a, i) => !a.startsWith("--") && (outIdx < 0 || i !== outIdx + 1));
 if (!dirArg) {
-  console.error("usage: node build.mjs <design-dir> [--out <file.html>] [--no-strict]");
+  console.error(usage);
   process.exit(2);
 }
 
@@ -134,16 +145,17 @@ const lede = meta.lede || (summary ? summary[1].replace(/\n/g, " ").trim() : "")
 const eyebrow = [meta.subject, meta.commit && `commit ${meta.commit}`, meta.date].filter(Boolean).join(" · ");
 
 const template = readFileSync(join(here, "..", "assets", "template.html"), "utf8");
-const page = template
+const accent = pickAccent(colorFlag, meta.accent);
+const page = withAccent(template
   .replace("__TITLE__", () => esc(meta.title || heading))
   .replace("__EYEBROW__", () => esc(eyebrow))
   .replace("__HEADING__", () => inline(heading))
   .replace("__LEDE__", () => (lede ? `<p class="lede">${inline(lede)}</p>` : ""))
   .replace("__CHIPS__", () => chips.join(""))
   .replace("__TOC__", () => tocHtml)
-  .replace("__BODY__", () => `<section class="part" id="top" aria-label="Design">\n${designHtml}\n</section>\n${chunkHtml.join("\n")}`);
+  .replace("__BODY__", () => `<section class="part" id="top" aria-label="Design">\n${designHtml}\n</section>\n${chunkHtml.join("\n")}`), accent);
 
 const out = resolve(outArg ?? join(input.dir, "index.html"));
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, page);
-console.error(`built ${out} (${Math.round(page.length / 1024)} KB): ${s.chunks} chunks, ${s.decisions} decisions, ${s.markers.inferred} inferred, ${s.markers.unknown} unknown`);
+console.error(`built ${out} (${Math.round(page.length / 1024)} KB, accent ${accent}): ${s.chunks} chunks, ${s.decisions} decisions, ${s.markers.inferred} inferred, ${s.markers.unknown} unknown`);

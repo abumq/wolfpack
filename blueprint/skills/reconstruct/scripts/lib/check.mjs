@@ -7,6 +7,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { frontMatter, slug } from "./markdown.mjs";
+import { ACCENTS, accentError } from "../../../unfold/scripts/lib/accent.mjs";
 
 export const DESIGN_SECTIONS = [
   "Summary", "Scope", "Goals and non-goals", "System overview", "Platform contracts", "Data model", "Interfaces",
@@ -113,6 +114,7 @@ export function checkDesign({ design, chunks, strays = [] }) {
   // Front matter
   const meta = design.meta;
   for (const k of FRONT_KEYS) if (!meta[k] || (Array.isArray(meta[k]) && !meta[k].length)) err(`design.md: front matter has no "${k}"`);
+  if (meta.accent !== undefined && !ACCENTS[meta.accent]) err(`design.md: ${accentError(meta.accent, "accent")}`);
   if (meta.target && !TARGETS.includes(meta.target)) err(`design.md: target must be one of ${TARGETS.join(", ")}, got "${meta.target}"`);
   if (meta.tier && !TIERS.includes(meta.tier)) err(`design.md: tier must be one of ${TIERS.join(", ")}, got "${meta.tier}" (a humongous system is not reconstructed)`);
   if (meta.tier === "huge" && !(Array.isArray(meta.included) ? meta.included.length : meta.included)) err('design.md: a huge system needs "included: [<subsystem ids>]" in the front matter');
