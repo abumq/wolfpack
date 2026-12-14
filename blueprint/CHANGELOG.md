@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-14
+
+### Added
+
+- Four more accent colours: `orange`, `teal`, `indigo` and `gray`, each tuned for the light and the dark theme. `green` is still the default and looks the same; `teal` is bluer. The skills map other colours to the nearest one (navy → indigo, cyan → teal, yellow → orange).
+
+### Changed
+
+- The skills' argument hints show three colours, `--color green|blue|red|…`. The README and `references/blueprint-format.md` list all nine.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added
