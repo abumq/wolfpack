@@ -73,6 +73,8 @@ In Codex, write `$unfold` instead of `/blueprint:unfold`; in Copilot and Cursor,
 node skills/unfold/scripts/build.mjs path/to/blueprint.json --color blue
 ```
 
+From this folder, `npm run build:unfold path/to/blueprint.json --color=blue` does the same (as do `build:preview` and `build:reconstruct`).
+
 Each folder in [`examples/`](examples) holds the source files of a made-up system. Build their pages with `npm run example:unfold` (and `example:modules`, `example:preview`, `example:reconstruct`, `example:research`), then open each folder's `index.html`.
 
 ### `unfold`: [photo-sharing-unfold](examples/photo-sharing-unfold)

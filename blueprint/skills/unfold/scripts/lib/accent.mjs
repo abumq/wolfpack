@@ -17,7 +17,11 @@ export const accentError = (name, where) => `${where} must be one of ${ACCENT_NA
 
 // Reads --color <name> or --color=<name>. Returns { color, rest }: rest is args
 // without the flag, so a build's own argument parsing never sees it.
-export function parseColorArg(args) {
+//
+// `npm run <script> x --color=pink` (no `--` before the flags) takes --color as
+// npm's own setting and passes only "pink" on. So under npm, a bare accent name
+// among the arguments is the colour.
+export function parseColorArg(args, env = process.env) {
   const rest = [];
   let color;
   for (let i = 0; i < args.length; i++) {
@@ -25,6 +29,10 @@ export function parseColorArg(args) {
     if (a === "--color") color = args[++i] ?? "";
     else if (a.startsWith("--color=")) color = a.slice("--color=".length);
     else rest.push(a);
+  }
+  if (color === undefined && env.npm_lifecycle_event) {
+    const at = rest.findIndex((a) => ACCENTS[a]);
+    if (at >= 0) color = rest.splice(at, 1)[0];
   }
   if (color !== undefined && !ACCENTS[color]) throw new Error(accentError(color, "--color"));
   return { color, rest };

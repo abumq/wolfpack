@@ -49,9 +49,14 @@ test("every accent keeps text readable in both themes", () => {
 test("--color is read in both forms, checked, and wins over the saved accent", () => {
   assert.deepEqual(parseColorArg(["a.json", "--color", "blue", "--no-strict"]), { color: "blue", rest: ["a.json", "--no-strict"] });
   assert.deepEqual(parseColorArg(["--color=pink", "a.json"]), { color: "pink", rest: ["a.json"] });
-  assert.deepEqual(parseColorArg(["a.json"]), { color: undefined, rest: ["a.json"] });
+  assert.deepEqual(parseColorArg(["a.json"], {}), { color: undefined, rest: ["a.json"] });
   assert.throws(() => parseColorArg(["--color", "orange"]), /green, blue, purple, red, pink/);
   assert.throws(() => parseColorArg(["--color"]), /got ""/);
+  // npm run without "--" keeps --color for itself and passes the bare name on.
+  const npm = { npm_lifecycle_event: "build:unfold" };
+  assert.deepEqual(parseColorArg(["a.json", "pink"], npm), { color: "pink", rest: ["a.json"] });
+  assert.deepEqual(parseColorArg(["a.json", "out.html"], npm), { color: undefined, rest: ["a.json", "out.html"] });
+  assert.deepEqual(parseColorArg(["a.json", "pink"], {}), { color: undefined, rest: ["a.json", "pink"] });
   assert.equal(pickAccent("red", "blue"), "red");
   assert.equal(pickAccent(undefined, "blue"), "blue");
   assert.equal(pickAccent(undefined, undefined), "green");
