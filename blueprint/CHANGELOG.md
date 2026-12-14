@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- An accent colour for every page: `green` (the default, the same teal as before), `blue`, `purple`, `red` or `pink`, each tuned for the light and the dark theme. Pass `--color <name>` to `build.mjs` in `unfold`, `preview` and `reconstruct` (`research` builds through `unfold`), or save it with the source: `accent` in `blueprint.json` (the overview blueprint for a guide split into modules, and `current.json` for `preview`), `accent:` in a reconstruction's `design.md`. `--color` wins. The skills take the colour from the request, as `--color blue`, `color=blue` or plain words.
+- `npm run build:unfold <blueprint> --color=pink` works without `--` before the flags; the same goes for `build:preview` and `build:reconstruct`.
+
+### Changed
+
+- `reconstruct` pages use the green accent by default, like the other pages, instead of blue.
+
 ## [1.1.4] - 2026-12-12
 
 ### Changed
