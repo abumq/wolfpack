@@ -45,4 +45,4 @@ Every finding needs a story: *when this happens, that goes wrong*. If you can't 
 
 When `Range:` covers only a round of fixes, check that each earlier finding is really gone and that nothing new came in with the fix. Leave the rest.
 
-Finding nothing is a valid result, and "Tried and held up" shows that you looked. Reply with the number of findings to fix, a line for each, and the path.
+Finding nothing is a valid result, and "Tried and held up" shows that you looked. Reply with the number of findings to fix, a line for each, and the path. If something is a bug or not depending on what was intended, add it as a `Question:`.

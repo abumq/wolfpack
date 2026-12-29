@@ -9,6 +9,7 @@ The test of a good notebook: someone who never saw this conversation can open it
 - `blueprint.md`: the readable form of a blueprint, if one was given.
 - `terrain.md`: the mapper's map.
 - `plan.md`, `critique.md`: the architect's plan, and the critic's view of it.
+- `decisions.md`: what the supervisor decided, and what it passed to the user.
 - `slice-N.md`, `slice-N-findings.md`: what the builder did, and what the inspector found.
 - `handover.md`: how it ended.
 - For research: `directions.md`, `design.md`, `roadmap.md`. Each milestone then gets a notebook of its own inside, `m1/`, `m2/` and so on.
@@ -51,7 +52,7 @@ Number the done-when items once and never reuse a number, because the plan and t
 - Leaves behind: <keep | commit | pr | stack | not decided>
 
 ## Slices
-1. <title>: <not started | building | commit abc1234>
+1. <title>: <not started | building, in <checkout> | waiting for <answer> | commit abc1234>
 
 ## Notes
 - <date>: <a decision, detour or surprise, and the reason>
@@ -84,6 +85,9 @@ Design: design.md, written against <commit>
 |---|---|---|
 | 1 | <…> | <test name, or command and result> |
 | 2 | <…> | **For you to check:** <steps, and what you should see> |
+
+## Decided for you
+- <each decision that shapes the result, why, and how to undo it. Guesses first.>
 
 ## Worth knowing
 <Choices made, things left out on purpose, findings that stayed open, checks that couldn't run, anything that must happen in a certain order when it goes live.>

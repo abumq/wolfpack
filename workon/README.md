@@ -12,7 +12,7 @@ Agree on what "done" means, then get there with evidence. Works in any git repos
 /plugin install workon@wolfpack
 ```
 
-It needs Claude Code and git. Optional: the [GitHub CLI](https://cli.github.com) for issues and pull requests, and Node 18+ for reading blueprints.
+It needs Claude Code and git. Optional: the [GitHub CLI](https://cli.github.com) for issues and pull requests, and Node 18+ for reading blueprints and sending pings.
 
 If you use Claude Code's sandbox, allow writes to `~/.workon` and exempt `git worktree`.
 
@@ -31,7 +31,7 @@ The last one continues a task by name.
 1. **Frame.** Writes the goal and a short "done when" list.
 2. **Map.** Explores the code the task touches.
 3. **Propose.** Plans the work in slices, and has a critic try to break the plan. **Nothing is built until you say yes.**
-4. **Build.** One slice at a time, one commit each. A separate inspector goes over every commit.
+4. **Build.** One commit per slice, with independent slices built side by side. An inspector goes over every commit, and a supervisor checks that the work is still heading for the goal.
 5. **Prove.** Collects evidence for each "done when" item, and gives you steps for the ones only you can check.
 6. **Hand over.** Leaves the work the way you asked.
 
@@ -46,10 +46,33 @@ Small jobs skip the map and the critic.
 | `slice=<lines>` | Aim for this many changed lines per slice (400) |
 | `base=<branch>` | Build on this branch |
 | `milestone=<n>` | Build this milestone of a researched feature |
+| `builders=<n>` | Build at most this many slices at once (3); `1` for one at a time |
 | `here` | Work in your current checkout, not a worktree |
 | `plan-only` | Stop after the proposal |
 
 It pushes only with `end=pr` or `end=stack`, and commits and pull requests carry no AI credits.
+
+## The supervisor
+
+After you approve the proposal, the team takes its questions to a supervisor and not to you. It decides from your brief, the plan, the code and the project's rules, and keeps a record. The handover lists what it decided for you.
+
+Some things always come to you: changes to the goal, deleting data, spending money, publishing, weaker security, new services, and anything that needs a secret or your taste. While you're being asked, the work that doesn't depend on the answer carries on.
+
+### Pings
+
+To hear about it when you're away, name a command that sends a message from its standard input, in `~/.workon/config.json`. For Slack with [fox](https://github.com/abumq/fox#slack):
+
+```json
+{ "ping": ["fox", "slack"] }
+```
+
+You get a ping when a proposal is ready, a question needs you, or the task is finished or stuck. Pings go one way: answer in the Claude session. Without this file, workon uses Claude Code's own notifications.
+
+To check the setting without sending anything:
+
+```bash
+node scripts/ping.mjs --check
+```
 
 ## Research
 
@@ -92,6 +115,7 @@ Each task keeps its notes in `~/.workon/<repository>/<task>/`: the brief, the ma
 | `critic` | tries to break them | Opus |
 | `builder` | code and tests | your session's model |
 | `inspector` | looks for bugs in each commit | Opus |
+| `supervisor` | answers the team's questions, keeps the work on course | Opus |
 
 Change `model` or `effort` in `agents/` if you want to spend more or less.
 

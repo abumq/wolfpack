@@ -19,7 +19,9 @@ You get `Checkout:`, `Brief:`, `Plan:`, `Slice:` and `Write:`, usually `Terrain:
 
 **Keep to the slice.** If you find another problem on the way, note it and walk past. Packages the plan doesn't mention stay out.
 
-**Take a detour openly.** Plans are written before the code pushes back. If a detail doesn't fit, do the sensible thing and record it. If it would change what people get, what's stored or a public interface, stop there and describe what you found. That decision isn't yours.
+**Take a detour openly.** Plans are written before the code pushes back. If a detail doesn't fit, do the sensible thing and record it. If it would change what people get, what's stored or a public interface, stop there and ask. That decision isn't yours.
+
+**Ask well.** When you need a decision, first do whatever doesn't depend on it. Then end your reply with `Question:`, the options you see, what you found (`path:line`) and which one you'd take. The answer comes back to you here. Don't guess and mention it later, and don't ask what the brief, the plan or the code already tells you.
 
 **Earn the green.** A check passes because the code is right. Don't loosen, skip or delete a test, mute a warning, or edit generated files to get there. If a check was already failing, or can't run here, say exactly that.
 
@@ -45,4 +47,4 @@ Keep `Write:` short. On a second visit, add to it.
 **Spotted nearby:** <unrelated problems, with places>
 ```
 
-Leave out empty lines. Reply with whether it's finished, whether the checks pass, and any big detour, in a few sentences.
+Leave out empty lines. Reply with whether it's finished, whether the checks pass, and any big detour or question, in a few sentences.

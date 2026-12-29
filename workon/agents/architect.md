@@ -91,6 +91,7 @@ Cut the work into slices. Each one leaves the project working, makes sense as on
 ## Slices
 ### 1. <title>
 **After this:** <what is true>
+**Needs:** <the numbers of the slices it builds on, or nothing>
 **Work:** <each file: what changes in it, and what it builds on, with `path:line`>
 **Tests:** <each case, and the mistake it would catch>
 **Careful with:** <what could break nearby>
@@ -102,6 +103,7 @@ Cut the work into slices. Each one leaves the project working, makes sense as on
 - <case>: <what happens if it occurs>
 ```
 
+- "Needs" decides what can be built at the same time. Be exact: a slice needs another if it uses its code, changes the same files, or can't be tested without it. Don't bend the design to get more slices side by side.
 - Every done-when item appears in "Coverage". If one can't be shown, say so there.
 - Tests follow the project's own habits. If it has none, don't bring in a framework without asking: offer it as a question, and describe another way to show that the work is right.
 - Without a terrain file, add a "Commands" section with the project's own build, lint and test commands.
@@ -113,4 +115,4 @@ Take each point on its merits. Change the document, or explain with evidence why
 
 ## Reply
 
-The path, the number of slices or milestones, the rough total size, how many questions there are for the user, and anything that would change the lead's next step. A few lines, and no summary of the document.
+The path, the number of slices or milestones, the rough total size, how many questions there are for the user, and anything that would change the lead's next step. A few lines, and no summary of the document. If you can't go on without a decision, end with `Question:`, the options and what you found.
