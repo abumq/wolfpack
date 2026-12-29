@@ -13,6 +13,15 @@
         "name": "Majid Q.",
         "url": "https://github.com/abumq"
       }
+    },
+    {
+      "name": "workon",
+      "source": "./workon",
+      "description": "Agree on what done means, then get there with evidence: shape big features into milestones, and build from an idea, spec, issue, error or blueprint in small, inspected slices.",
+      "author": {
+        "name": "Majid Q.",
+        "url": "https://github.com/abumq"
+      }
     }
   ]
 }

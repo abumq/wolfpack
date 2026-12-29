@@ -1,0 +1,29 @@
+name: workon
+
+# The tests read blueprint's examples, so a change to its format runs them too.
+on:
+  push:
+    branches: [main]
+    paths: ["workon/**", "blueprint/examples/**", ".github/workflows/workon.yml"]
+  pull_request:
+    paths: ["workon/**", "blueprint/examples/**", ".github/workflows/workon.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22]
+    defaults:
+      run:
+        working-directory: workon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Test
+        run: npm test

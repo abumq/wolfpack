@@ -1,0 +1,13 @@
+{
+  "name": "workon",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "brief": "node scripts/blueprint-brief.mjs"
+  }
+}
