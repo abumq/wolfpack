@@ -60,10 +60,10 @@ Some things always come to you: changes to the goal, deleting data, spending mon
 
 ### Pings
 
-To hear about it when you're away, name a command that sends a message from its standard input, in `~/.workon/config.json`. For Slack with [fox](https://github.com/abumq/fox#slack):
+To hear about it when you're away, name a command that sends a message from its standard input, in `~/.workon/config.json`. For Slack or Discord with [fox](https://github.com/abumq/fox#ping) 1.3.0 or later:
 
 ```json
-{ "ping": ["fox", "slack"] }
+{ "ping": ["fox", "ping"] }
 ```
 
 You get a ping when a proposal is ready, a question needs you, or the task is finished or stuck. Pings go one way. Without this file, workon uses Claude Code's own notifications.
@@ -80,12 +80,12 @@ With [`fox ask`](https://github.com/abumq/fox#ask) (fox 1.2.0 or later), low-ris
 
 ```json
 {
-  "ping": ["fox", "slack"],
-  "ask": ["fox", "ask", "--dest", "ask"]
+  "ping": ["fox", "ping"],
+  "ask": ["fox", "ask"]
 }
 ```
 
-`fox ask` needs a Slack app of its own; its README explains how to set it up. If it isn't ready or doesn't answer, you get an ordinary ping and answer in the session.
+`fox ask` needs some setup in Slack, which its README explains. It asks at fox's default Slack destination; add `"--dest", "<name>"` to use another. If it isn't ready or doesn't answer, you get an ordinary ping and answer in the session.
 
 **Risky and security decisions can't be answered from Slack.** For those you only get a ping, and you answer in the Claude session. That covers security, privacy, secrets, deleting or rewriting data, money, publishing, changes to the goal, and approving the proposal. When it isn't clear, it counts as risky.
 

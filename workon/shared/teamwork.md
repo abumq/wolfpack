@@ -63,7 +63,7 @@ node <plugin folder>/scripts/ping.mjs <<'EOF'
 EOF
 ```
 
-It sends the message with the command in `~/.workon/config.json`, for example `{ "ping": ["fox", "slack"] }`. Any command that reads a message from its input will do.
+It sends the message with the command in `~/.workon/config.json`, for example `{ "ping": ["fox", "ping"] }`. Any command that reads a message from its input will do.
 
 - **When:** the proposal is ready (it's always approved in the session), a question needs the user, the task is finished, or it can't go on. Nothing else: a ping that doesn't matter teaches people to ignore the next one.
 - **What:** up to six short lines. The repository and the task, what's needed, the options, the supervisor's choice, and "Answer in the Claude session". Pings go one way, so never suggest replying to one.

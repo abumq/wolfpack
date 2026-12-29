@@ -4,7 +4,7 @@
 //
 // Sends a short message to the user with the command in the workon config:
 //
-//   ~/.workon/config.json   { "ping": ["fox", "slack"] }
+//   ~/.workon/config.json   { "ping": ["fox", "ping"] }
 //
 // The command gets the message on its standard input. It runs without a shell,
 // so nothing in a message can be read as a command.
@@ -25,7 +25,7 @@ function stop(code, message) {
 const args = process.argv.slice(2);
 if (args.length > 1 || (args.length && args[0] !== "--check")) stop(2, "usage: node ping.mjs [--check] < message");
 
-const found = readCommand("ping", ["fox", "slack"]);
+const found = readCommand("ping", ["fox", "ping"]);
 if (found.missing) stop(3, found.missing);
 if (found.error) stop(1, found.error);
 const ping = found.command;

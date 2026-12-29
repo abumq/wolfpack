@@ -1,6 +1,6 @@
 // Reads a command from the workon config, ~/.workon/config.json:
 //
-//   { "ping": ["fox", "slack"], "ask": ["fox", "ask", "--dest", "ask"] }
+//   { "ping": ["fox", "ping"], "ask": ["fox", "ask"] }
 //
 // A command is a list of words. It runs without a shell.
 

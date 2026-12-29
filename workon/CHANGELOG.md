@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-30
+
+### Changed
+
+- The examples and hints use `fox ping`, which replaced `fox slack` in fox 1.3.0. If `ping` in your `~/.workon/config.json` is `["fox", "slack"]`, change it to `["fox", "ping"]`.
+- The `ask` example uses fox's default Slack destination.
+
 ## [0.3.0] - 2026-12-30
 
 ### Added

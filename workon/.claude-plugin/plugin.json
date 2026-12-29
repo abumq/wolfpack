@@ -1,6 +1,6 @@
 {
   "name": "workon",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Agree on what done means, then get there with evidence: shape big features into milestones, and build from an idea, spec, issue, error or blueprint in small, inspected slices.",
   "author": {
     "name": "Majid Q."

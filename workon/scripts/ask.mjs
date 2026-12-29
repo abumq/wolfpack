@@ -6,7 +6,7 @@
 // buttons in Slack, and prints the choice they made. Uses the "ask" command in
 // the workon config:
 //
-//   ~/.workon/config.json   { "ask": ["fox", "ask", "--dest", "ask"] }
+//   ~/.workon/config.json   { "ask": ["fox", "ask"] }
 //
 // The command gets --timeout and --choice flags and the question on its
 // standard input, and prints the choice. It runs without a shell.
@@ -59,7 +59,7 @@ try {
 }
 
 if (opts.check) {
-  const found = readCommand("ask", ["fox", "ask", "--dest", "ask"]);
+  const found = readCommand("ask", ["fox", "ask"]);
   if (!found.command) stop(6, found.missing || found.error);
   console.log(`ask command: ${found.command.join(" ")}`);
   process.exit(0);
@@ -85,7 +85,7 @@ if ([...question].length > 1500) stop(2, "the question is longer than 1500 chara
 const word = [question, ...choices].join("\n").match(RISKY);
 if (word) stop(7, `refused: "${word[0]}" suggests a risky question. Ping the user and ask in the Claude session.`);
 
-const found = readCommand("ask", ["fox", "ask", "--dest", "ask"]);
+const found = readCommand("ask", ["fox", "ask"]);
 if (!found.command) stop(6, found.missing || found.error);
 
 const [program, ...rest] = found.command;
