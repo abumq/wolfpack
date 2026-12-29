@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-30
+
+### Added
+
+- Low-risk questions can be answered with buttons in Slack, through `fox ask` or another command set as `ask` in `~/.workon/config.json`. `scripts/ask.mjs` sends them.
+- The supervisor marks each question *Claude only* or *anywhere*. Security and risky decisions, and the proposal, only send a ping and are answered in the Claude session. `ask.mjs` refuses a question that isn't marked low-risk, or that sounds risky.
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

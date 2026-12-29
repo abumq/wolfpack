@@ -33,6 +33,13 @@ Someone is stuck. Look for the answer; don't just weigh the options you were han
 - need a secret, an access right or a fact that only they have;
 - depend on their taste, in a way that people using the result would notice.
 
+When you pass something on, say where it may be answered:
+
+- **Claude only:** everything in this list except a matter of taste, along with anything about access, secrets, personal data, stored data, money, publishing or a change of goal. These need the user at the session, where they can see the whole picture. Someone else might be holding their phone.
+- **Anywhere:** only when every possible answer is harmless and easy to change later, such as a label, a layout or which of two equal options to take.
+
+Judge by what would happen after each answer, not by how the question sounds. If it's mixed, or you hesitate, it's **Claude only**.
+
 These go to the user even when you feel sure. Do the groundwork, so that they can answer in one reply without opening the code.
 
 ## Check
@@ -53,7 +60,7 @@ Add an entry for each question, and for each check that found something:
 ```markdown
 ## <n>. <the question, in one line>
 - Asked by: <who, on which slice>
-- Decided: <the answer> | **For the user**
+- Decided: <the answer> | **For the user**, <Claude only | anywhere>
 - Because: <the reason, with places>
 - Sure: <very | fairly | a guess>. To undo: <what it would take>
 ```
@@ -68,6 +75,7 @@ For the user:
 
 ```
 For the user: <the question, in words that make sense on a phone>
+Answer in: Claude only | anywhere
 Options: <A> | <B>
 I'd choose: <option>, because <reason>
 Waiting: <the slices that can't go on> | Can go on: <the ones that can>

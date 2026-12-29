@@ -98,5 +98,6 @@ From here the team runs itself. Read `teamwork.md`: questions go to the supervis
 - **Publishing needs a yes.** Pushing and opening pull requests happen only with `end=pr` or `end=stack`. Commenting on or closing issues happens only on request.
 - **The user is the author.** No AI credits or co-author lines in commits or pull requests, unless they ask for them.
 - **Ask the supervisor before the user.** After the proposal, that goes for every question, including your own when git misbehaves or a slice won't come together. The user hears about it only when the supervisor says so.
+- **Risky decisions are made here, in this session.** Anything about security, data loss, money, publishing or the goal, and the proposal itself, gets a ping and is answered in Claude. Only questions the supervisor marks as safe *anywhere* may be answered from Slack.
 - **Waiting is the last resort.** While one part waits for an answer, move the others forward.
 - **To send an agent new information,** continue the same one with `SendMessage` so it keeps its reading. If you can't, start a fresh one and point it at its earlier file.

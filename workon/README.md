@@ -66,13 +66,30 @@ To hear about it when you're away, name a command that sends a message from its 
 { "ping": ["fox", "slack"] }
 ```
 
-You get a ping when a proposal is ready, a question needs you, or the task is finished or stuck. Pings go one way: answer in the Claude session. Without this file, workon uses Claude Code's own notifications.
+You get a ping when a proposal is ready, a question needs you, or the task is finished or stuck. Pings go one way. Without this file, workon uses Claude Code's own notifications.
 
 To check the setting without sending anything:
 
 ```bash
 node scripts/ping.mjs --check
 ```
+
+### Answering from Slack
+
+With [`fox ask`](https://github.com/abumq/fox#ask) (fox 1.2.0 or later), low-risk questions arrive in Slack as buttons, and your click goes back to the supervisor:
+
+```json
+{
+  "ping": ["fox", "slack"],
+  "ask": ["fox", "ask", "--dest", "ask"]
+}
+```
+
+`fox ask` needs a Slack app of its own; its README explains how to set it up. If it isn't ready or doesn't answer, you get an ordinary ping and answer in the session.
+
+**Risky and security decisions can't be answered from Slack.** For those you only get a ping, and you answer in the Claude session. That covers security, privacy, secrets, deleting or rewriting data, money, publishing, changes to the goal, and approving the proposal. When it isn't clear, it counts as risky.
+
+The supervisor labels each question, and `scripts/ask.mjs` refuses any that isn't labelled low-risk, or that mentions things like deleting, deploying or passwords. This guards against mistakes; it isn't a security boundary, because Claude runs with your access. Keep using Claude Code's permission prompts for that.
 
 ## Research
 

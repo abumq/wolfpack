@@ -12,12 +12,10 @@
 // Exit codes: 0 sent, 1 failed, 2 wrong use, 3 no ping is set up.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { readCommand } from "./lib/config.mjs";
 
 const MAX = 1500;
-const config = join(homedir(), ".workon", "config.json");
 
 function stop(code, message) {
   console.error(message);
@@ -27,19 +25,10 @@ function stop(code, message) {
 const args = process.argv.slice(2);
 if (args.length > 1 || (args.length && args[0] !== "--check")) stop(2, "usage: node ping.mjs [--check] < message");
 
-const example = `Set one in ${config}, for example { "ping": ["fox", "slack"] }`;
-if (!existsSync(config)) stop(3, `no ping is set up. ${example}`);
-
-let ping;
-try {
-  ping = JSON.parse(readFileSync(config, "utf8"))?.ping;
-} catch (e) {
-  stop(1, `${config} is not valid JSON: ${e.message}`);
-}
-if (ping == null) stop(3, `no ping is set up. ${example}`);
-if (!Array.isArray(ping) || !ping.length || !ping.every((p) => typeof p === "string" && p)) {
-  stop(1, `"ping" in ${config} must be a list of words, for example ["fox", "slack"]`);
-}
+const found = readCommand("ping", ["fox", "slack"]);
+if (found.missing) stop(3, found.missing);
+if (found.error) stop(1, found.error);
+const ping = found.command;
 
 if (args[0] === "--check") {
   console.log(`ping command: ${ping.join(" ")}`);
