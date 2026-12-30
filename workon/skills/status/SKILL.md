@@ -58,7 +58,7 @@ Run it once, for all tasks together. `--days 30` looks further back than a week,
 
 Put each point in the first group that fits. One task can have points in several.
 
-- **Needs you:** a question only they can answer, a proposal waiting for a yes, work that is stuck or seems to have stopped, or a finished task with something for them to check, push or merge.
+- **Needs you:** a question only they can answer, a proposal waiting for a yes, work that is stuck or seems to have stopped, a leaked secret or security hole that only they can deal with, or a finished task with something for them to check, push or merge.
 - **Worth a look:** decisions made for them that were a guess, starting with the hardest to undo, detours, findings left open that no later slice or milestone covers, and notes that don't match git.
 - **Fine:** moving as planned, or finished with nothing left to do.
 
@@ -72,20 +72,28 @@ Running tasks move while you read. Just before you write, run the script again a
 As of <time>
 
 **Needs you**
-1. <repository> / <task>: <the question or the step, in words that make sense without the notebook>
-   Holding up: <what waits for it>. Supervisor suggests: <option, and why>
-   Next: <the task's session, linked if you can, or the command to run>
+1. **<task>:** <what to do or decide, in one sentence>. [Session](<link>)
 
 **Worth a look**
-- <repository> / <task>: <what was decided or differs>. To undo: <…>
+- **<task>:** <one sentence>
 
 **Fine**
-- <repository> / <task>: <where it is>, last moved <how long ago>, <what's next, if it will need them>
+- **<task>:** <where it is, in a few words>
+
+**Do next:** <the one thing to do first>
 ```
 
-- Put the point that holds up the most work first. Leave out lines and groups that are empty, except "Needs you": if it's empty, say "Nothing needs you".
-- Finished more than a week ago with nothing open? Only count those, in one line at the end.
-- Keep each point to what they need for deciding. Offer the details, and link the file they're in.
-- Never print a secret, or how to exploit a security hole. Say that there is one, and where it's described.
+Keep it short: the user wants to know what to do, not how it came about. The whole report fits on one screen, about 150 words.
+
+- One sentence for each point, about 20 words. Join the checks of one task into one point, and say what to check, not every step.
+- "Needs you" lists everything that does, with what holds up the most work first. If nothing does, say "Nothing needs you" and leave out "Do next".
+- "Worth a look" has three points at most, the hardest to undo first. If there are more, end with "and <n> smaller ones".
+- A question gets its options and the supervisor's pick in a few words.
+- Leave out commit names, file paths, reasons, history, and how you found something out. Mention that something couldn't be checked only when it changes what to do.
+- No link to the session? Give the command to run. Add the repository when two tasks share a name.
+- Finished more than a week ago with nothing open? Leave it out.
+- Never print a secret, or how to exploit a security hole. Say only that there is one.
+
+End there. Don't add a summary or list what you checked. When the user asks about a point, give the steps, the reasons and the file it's in, for that point only.
 
 **Answers belong to the task's own session,** which holds the supervisor and the work in progress. If that session is gone, `/workon:start <task>` picks the task up from its notebook. If you found no session but the task moved within the last hour, tell them to check for an open one first. If they answer here, don't act on it or write it down: point them there, so two sessions never work on one task. The exception is a task that this session is already leading: answers to that one carry on as usual.

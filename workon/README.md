@@ -105,6 +105,8 @@ Shows every task, or the one you name (a repository works too), in three groups:
 - **Worth a look:** decisions the supervisor wasn't sure about, and notes that don't match git.
 - **Fine:** everything else.
 
+Each point is one sentence. Ask about one to get the details.
+
 It reads the notebooks, git, and what you said in the last week's workon sessions, from Claude Code's transcripts on your machine. It changes nothing. Answer a question in the session that's running the task, or continue the task with `/workon:start <task>` if that session is gone.
 
 ## Research

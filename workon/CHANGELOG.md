@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.3] - 2026-12-30
+
+### Changed
+
+- `/workon:status` answers in about 150 words: one sentence for each point, and the one thing to do first. Ask about a point to get its details.
+
 ## [0.4.2] - 2026-12-30
 
 ### Fixed
