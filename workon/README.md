@@ -13,7 +13,7 @@ Agree on what "done" means, then get there with evidence. Works in any git repos
 /plugin install workon@wolfpack
 ```
 
-It needs Claude Code and git. Optional: the [GitHub CLI](https://cli.github.com) for issues and pull requests, and Node 18+ for reading blueprints and sending pings.
+It needs Claude Code and git. Optional: the [GitHub CLI](https://cli.github.com) for issues and pull requests, and Node 18+ for reading blueprints, sending pings, and letting `/workon:status` read what you said in other sessions.
 
 If you use Claude Code's sandbox, allow writes to `~/.workon` and exempt `git worktree`.
 
@@ -105,7 +105,7 @@ Shows every task, or the one you name (a repository works too), in three groups:
 - **Worth a look:** decisions the supervisor wasn't sure about, and notes that don't match git.
 - **Fine:** everything else.
 
-It only reads. Answer a question in the session that's running the task, or continue the task with `/workon:start <task>` if that session is gone.
+It reads the notebooks, git, and what you said in the last week's workon sessions, from Claude Code's transcripts on your machine. It changes nothing. Answer a question in the session that's running the task, or continue the task with `/workon:start <task>` if that session is gone.
 
 ## Research
 

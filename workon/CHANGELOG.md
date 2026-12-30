@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.2] - 2026-12-30
+
+### Fixed
+
+- `/workon:status` also reads what you said in the recent workon sessions, so it doesn't ask about things you already said are released, checked or put off. `scripts/said.mjs` finds your messages in Claude Code's transcripts on this machine.
+- `/workon:status` looks at running tasks once more just before it answers, and says what time the answer is from.
+- `/workon:start` keeps "Now" in `progress.md` up to date with every slice, and notes what you tell it about releases and checks, also after the handover.
+
 ## [0.4.1] - 2026-12-30
 
 ### Fixed

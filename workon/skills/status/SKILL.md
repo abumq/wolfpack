@@ -39,6 +39,21 @@ If they disagree, believe git and say what differs. If you can't check something
 
 A file can't tell you whether a session is still running. If you have a tool that lists sessions, match them to tasks by folder and title, and go by the state it gives. If the match isn't clear, or you have no such tool, say when the task last moved, not that it's running. If it should be building and nothing has moved for an hour or more, it may have stopped: that belongs under "Needs you".
 
+## Check it against the conversation
+
+The user tells sessions things that never reach a notebook: that something is released, checked, answered or put off. This prints their own words, with times, from the recent workon sessions, and each session's latest report:
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/said.mjs
+```
+
+Run it once, for all tasks together. `--days 30` looks further back than a week, and `--last 40` shows more of each session. Compare the times with those of the notes.
+
+- What the user said later than the notes beats them. Never ask again for something they said they did, and don't list as open what they answered or put off.
+- Read across tasks: a release mentioned in one session may be the one that another task waits for. "Going out now" means it was started. Say when they said it, and that you can't see whether it finished.
+- Only the user's words count as their answer. A session's report tells you where the work is.
+- If the script finds nothing or can't run, use a tool that reads other sessions' messages if you have one. Failing that, say that the answer comes from the notes alone, and how old they are.
+
 ## Sort
 
 Put each point in the first group that fits. One task can have points in several.
@@ -51,7 +66,11 @@ Never move something down a group to make the list look better. If you aren't su
 
 ## Report
 
+Running tasks move while you read. Just before you write, run the script again and look once more at "Now", the slices and the newest files of each task that's running. Correct what changed.
+
 ```
+As of <time>
+
 **Needs you**
 1. <repository> / <task>: <the question or the step, in words that make sense without the notebook>
    Holding up: <what waits for it>. Supervisor suggests: <option, and why>
@@ -61,7 +80,7 @@ Never move something down a group to make the list look better. If you aren't su
 - <repository> / <task>: <what was decided or differs>. To undo: <…>
 
 **Fine**
-- <repository> / <task>: <where it is>, last moved <how long ago>
+- <repository> / <task>: <where it is>, last moved <how long ago>, <what's next, if it will need them>
 ```
 
 - Put the point that holds up the most work first. Leave out lines and groups that are empty, except "Needs you": if it's empty, say "Nothing needs you".

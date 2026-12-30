@@ -58,7 +58,7 @@ Number the done-when items once and never reuse a number, because the plan and t
 - <date>: <a decision, detour or surprise, and the reason>
 ```
 
-Rewrite "Now" whenever it stops being true, and always before you wait for the user. If this file and git disagree, believe git.
+Rewrite "Now" whenever it stops being true: when a slice starts, lands or settles, and always before you wait for the user. When the user says that something is released, checked or put off, note it here at once, also after the handover, and correct `handover.md` if it says otherwise. Other sessions only see what's written down. If this file and git disagree, believe git.
 
 ## roadmap.md
 
