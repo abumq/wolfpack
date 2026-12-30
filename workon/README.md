@@ -4,6 +4,7 @@ Agree on what "done" means, then get there with evidence. Works in any git repos
 
 - **`/workon:start`** takes an idea, a spec, an issue, an error or a [blueprint](../blueprint) and turns it into inspected, proven code.
 - **`/workon:research`** shapes a big feature first: it compares directions with you, designs the one you pick, and cuts it into milestones for `/workon:start`.
+- **`/workon:status`** catches you up when you come back: what needs you, what's worth a look, and what's fine.
 
 ## Install
 
@@ -90,6 +91,21 @@ With [`fox ask`](https://github.com/abumq/fox#ask) (fox 1.2.0 or later), low-ris
 **Risky and security decisions can't be answered from Slack.** For those you only get a ping, and you answer in the Claude session. That covers security, privacy, secrets, deleting or rewriting data, money, publishing, changes to the goal, and approving the proposal. When it isn't clear, it counts as risky.
 
 The supervisor labels each question, and `scripts/ask.mjs` refuses any that isn't labelled low-risk, or that mentions things like deleting, deploying or passwords. This guards against mistakes; it isn't a security boundary, because Claude runs with your access. Keep using Claude Code's permission prompts for that.
+
+## Status
+
+```text
+/workon:status
+/workon:status csv-export
+```
+
+Shows every task, or the one you name (a repository works too), in three groups:
+
+- **Needs you:** open questions, proposals waiting for a yes, work that seems to have stopped, and results to check or merge.
+- **Worth a look:** decisions the supervisor wasn't sure about, and notes that don't match git.
+- **Fine:** everything else.
+
+It only reads. Answer a question in the session that's running the task, or continue the task with `/workon:start <task>` if that session is gone.
 
 ## Research
 

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-30
+
+### Added
+
+- `/workon:status`: catches you up on all your tasks, or one of them. It reads the notebooks, checks them against git, and sorts what it finds into what needs you, what's worth a look and what's fine. It changes nothing.
+
 ## [0.3.1] - 2026-12-30
 
 ### Changed
