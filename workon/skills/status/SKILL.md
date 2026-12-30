@@ -25,7 +25,7 @@ Notebooks can be long, so read what you need:
 1. **`progress.md`:** "Now", the checkouts and branches, the slices, and the newest notes. Older notes only to settle a doubt.
 2. **`decisions.md`:** entries marked "For the user" that have no answer yet, and decisions that were a guess or only fairly sure. Look for the answer in `brief.md` and the later notes too, before you call a question open.
 3. **`handover.md`,** when there is one: "For you to check", the guesses under "Decided for you", and whatever was left open.
-4. **When it last moved:** the newest change to any file in the notebook, and the newest commit on its branch.
+4. **When it last moved:** the newest of any change to a file in the notebook, any commit on its branch, and any uncommitted file in its checkouts, including those of slices being built side by side.
 
 ## Check it against git
 
@@ -44,7 +44,7 @@ A file can't tell you whether a session is still running. If you have a tool tha
 Put each point in the first group that fits. One task can have points in several.
 
 - **Needs you:** a question only they can answer, a proposal waiting for a yes, work that is stuck or seems to have stopped, or a finished task with something for them to check, push or merge.
-- **Worth a look:** decisions made for them that were a guess, starting with the hardest to undo, detours, findings left open, and notes that don't match git.
+- **Worth a look:** decisions made for them that were a guess, starting with the hardest to undo, detours, findings left open that no later slice or milestone covers, and notes that don't match git.
 - **Fine:** moving as planned, or finished with nothing left to do.
 
 Never move something down a group to make the list look better. If you aren't sure whether a question was answered, it's open. One that the user put off, or that holds nothing up, goes under "Worth a look". When part of a running task is finished, list what's left to do for that part, and keep the rest to one line under "Fine".
@@ -69,4 +69,4 @@ Never move something down a group to make the list look better. If you aren't su
 - Keep each point to what they need for deciding. Offer the details, and link the file they're in.
 - Never print a secret, or how to exploit a security hole. Say that there is one, and where it's described.
 
-**Answers belong to the task's own session,** which holds the supervisor and the work in progress. If that session is gone, `/workon:start <task>` picks the task up from its notebook. If they answer here, don't act on it or write it down: point them there, so two sessions never work on one task. The exception is a task that this session is already leading: answers to that one carry on as usual.
+**Answers belong to the task's own session,** which holds the supervisor and the work in progress. If that session is gone, `/workon:start <task>` picks the task up from its notebook. If you found no session but the task moved within the last hour, tell them to check for an open one first. If they answer here, don't act on it or write it down: point them there, so two sessions never work on one task. The exception is a task that this session is already leading: answers to that one carry on as usual.

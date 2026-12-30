@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-30
+
+### Fixed
+
+- `/workon:status` counts uncommitted files when it works out when a task last moved, so a long slice that is still being built isn't reported as stopped.
+- `/workon:status` leaves out open findings that a later slice or milestone already covers.
+- `/workon:status` tells you to check for an open session before you restart a task that moved within the last hour.
+
 ## [0.4.0] - 2026-12-30
 
 ### Added
