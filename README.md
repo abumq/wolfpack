@@ -1,6 +1,3 @@
-<p align="center">
-  <img src="assets/wolfpack-logo-sm.png" alt="Wolfpack Logo" width="200">
-</p>
 
 <h1 align="center">Wolfpack</h1>
 
